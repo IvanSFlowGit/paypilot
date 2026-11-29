@@ -108,7 +108,7 @@ def render() -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PayPilot - Returned ACH debits: what each reason maps to</title>
+<title>Failed Payment Helper - Returned ACH debits: what each reason maps to</title>
 <meta name="description" content="{listed} ACH return codes sort into {rows} decisions, because there are {rows} answers to one question: what has to change before this debit can exist again. A deterministic table, callable by an agent over MCP." />
 <link rel="canonical" href="{URL}" />
 <meta name="robots" content="index,follow" />
@@ -121,7 +121,7 @@ def render() -> str:
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="/" style="color:var(--ink)"><span class="mark">P</span> PayPilot</a>
+    <a class="logo" href="/" style="color:var(--ink)"><span class="mark">F</span> Failed Payment Helper</a>
     <nav>
       <a href="/">Demo</a>
       <a href="/pricing">Pricing</a>
@@ -215,7 +215,7 @@ python -m app.mcp_server</code></pre>
   <footer>
     This page is generated from <code>app/ach_return_map.py</code> by
     <code>scripts/render_ach_page.py</code>, and a test fails the build if the two
-    disagree. PayPilot is built as a working system rather than a client
+    disagree. Failed Payment Helper is built as a working system rather than a client
     engagement: it is deployed and running, and it does not carry client traffic.
   </footer>
 </div>

@@ -1,6 +1,6 @@
 # Human approval of outbound mail
 
-PayPilot drafts the recovery email. A named person reads the exact text and says
+Failed Payment Helper drafts the recovery email. A named person reads the exact text and says
 send or skip. Nothing reaches the merchant's customer before that.
 
 This is the default. `PAYPILOT_APPROVAL_MODE` unset, or set to anything it does
@@ -11,18 +11,18 @@ has to be written out.
 
 | Mode | What the approver does | Needs |
 |---|---|---|
-| `email` (default) | Opens the email PayPilot sent them, taps the link, reads the page, presses **Send this email** or **Skip** | A Resend key, an approver address, a public https URL. Works in the Gmail app, Proton, anything |
+| `email` (default) | Opens the email Failed Payment Helper sent them, taps the link, reads the page, presses **Send this email** or **Skip** | A Resend key, an approver address, a public https URL. Works in the Gmail app, Proton, anything |
 | `gmail` | Opens the draft in their own Gmail Drafts folder and presses Send there | Everything above, plus Google OAuth credentials and, beyond a small test-user list, Google app verification |
-| `imap` | Opens the draft in their mail app and presses Send there. Proton Mail via Bridge, or any IMAP mailbox | An IMAP host PayPilot can reach. See the IMAP section |
+| `imap` | Opens the draft in their mail app and presses Send there. Proton Mail via Bridge, or any IMAP mailbox | An IMAP host Failed Payment Helper can reach. See the IMAP section |
 | `off` | Nothing. Mail sends unattended | Written agreement with the merchant. Preflight refuses to call it ready |
 
 **Which mode for which merchant**
 
 | Merchant | Use | Why |
 |---|---|---|
-| Gmail or Google Workspace, hosted PayPilot | `email` | Approver taps a link in the Gmail app. No Google verification, no tokens that expire |
-| Proton Mail, hosted PayPilot | `email` | Proton has no public mail API, and Bridge cannot be reached from Fly |
-| Proton Mail, PayPilot on the merchant's own machine | `imap` | Bridge is a local mail server on that machine |
+| Gmail or Google Workspace, hosted Failed Payment Helper | `email` | Approver taps a link in the Gmail app. No Google verification, no tokens that expire |
+| Proton Mail, hosted Failed Payment Helper | `email` | Proton has no public mail API, and Bridge cannot be reached from Fly |
+| Proton Mail, Failed Payment Helper on the merchant's own machine | `imap` | Bridge is a local mail server on that machine |
 | Wants the approval inside their own Drafts folder | `gmail` or `imap` | Only after the live checks below |
 
 The approval email lands in Proton or Gmail like any other mail, and the page
@@ -82,7 +82,7 @@ Read from Google's documentation on 2026-10-27:
 * An external OAuth app in **Testing** status is "limited to up to 100 test
   users", and "authorizations by a test user will expire seven days from the time
   of consent", refresh tokens included. A production gmail-mode merchant cannot
-  run on Testing: PayPilot would stop being able to see sends every week.
+  run on Testing: Failed Payment Helper would stop being able to see sends every week.
 * In production but unverified, the app shows an "Unverified apps warning" and
   is capped at "100 new users in total", for the life of the project.
 * A refresh token is also invalidated when "the user changed passwords and the
@@ -94,7 +94,7 @@ until then it is for an internal pilot with accounts on the test-user list,
 re-authorised weekly. Not read: the verification page's own criteria and any
 security assessment requirement, which the page returned truncated.
 
-PayPilot puts a custom header, `X-PayPilot-Approval`, on the draft and finds the
+Failed Payment Helper puts a custom header, `X-PayPilot-Approval`, on the draft and finds the
 sent message by search. Tested here with a fake client and a mock transport.
 **Not tested against a real mailbox**, and not yet known:
 
@@ -118,7 +118,7 @@ real failure, sends the resulting draft from the Gmail app, and runs
 
 ## IMAP mode: Proton Mail (via Bridge) and any IMAP mailbox
 
-PayPilot speaks plain IMAP: it appends the draft to a Drafts folder, and later
+Failed Payment Helper speaks plain IMAP: it appends the draft to a Drafts folder, and later
 searches Drafts and Sent for the `X-PayPilot-Approval` header.
 
 **Proton Mail.** Read from proton.me/mail/bridge on 2026-10-27: Bridge "is
@@ -127,12 +127,12 @@ background", sets up "a local email server on your computer", and uses "a
 separate password from your login password". So:
 
 * A free Proton account cannot use this mode.
-* PayPilot has to run where Bridge runs. A Bridge on a merchant's laptop is not
+* Failed Payment Helper has to run where Bridge runs. A Bridge on a merchant's laptop is not
   reachable from Fly. Hosted Proton merchants use `email` mode.
 * The Bridge host, port and connection security are **not** in the pages read, so
   there are no defaults. Read them from the Bridge window. Preflight refuses to
   call the setup ready until host, port, user and password are all set.
-* Bridge's certificate is self-signed. PayPilot skips certificate verification
+* Bridge's certificate is self-signed. Failed Payment Helper skips certificate verification
   for loopback addresses only (`127.0.0.1`, `localhost`, `::1`), where nothing
   outside the machine can intercept the connection, and verifies everything else.
 
@@ -141,7 +141,7 @@ verification entirely. Google says app passwords "can only be used with accounts
 that have 2-Step Verification turned on", may not be offered on "a work, school,
 or another organization account", and "aren't recommended and are unnecessary in
 most cases" (support.google.com/accounts/answer/185833). Use it for an individual
-Gmail account PayPilot runs next to, not as a general product path. Set
+Gmail account Failed Payment Helper runs next to, not as a general product path. Set
 `PAYPILOT_IMAP_DRAFTS_FOLDER=[Gmail]/Drafts` and
 `PAYPILOT_IMAP_SENT_FOLDER=[Gmail]/Sent Mail`.
 
@@ -184,7 +184,7 @@ stage rather than at touch 1.
 
 Set or clear it with `POST /invoices/{invoice_id}/reply` and `{"replied": true}` or `{"replied": false}`
 (admin token in single mode, a principal holding `approvals.decide` in multi mode, with `?tenant_id=`).
-PayPilot does not read your inbox: wire this to whatever sees the reply, a helpdesk rule, a mailbox
+Failed Payment Helper does not read your inbox: wire this to whatever sees the reply, a helpdesk rule, a mailbox
 filter, or a person.
 
 ### Automatic detection from a mailbox

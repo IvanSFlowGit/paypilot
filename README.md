@@ -1,4 +1,4 @@
-# PayPilot
+# Failed Payment Helper
 
 **Failed payment recovery with fixed rules and human approval: each decision comes from a fixed rules table, is recorded with the rule that applied, and is sent only after a person approves it.**
 
@@ -9,14 +9,14 @@
 [![Python](https://img.shields.io/badge/python-3.11-blue)](requirements.txt)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue)](LICENSE)
 
-![PayPilot live recovery demo](docs/demo.png)
+![Failed Payment Helper live recovery demo](docs/demo.png)
 
-When a payment fails, PayPilot decides what happens next from a fixed rules table
+When a payment fails, Failed Payment Helper decides what happens next from a fixed rules table
 (`app/decision.py`). A language model writes the wording only. Every decision stores
 the rule that applied, and nothing leaves without a person's approval. The behaviour
 the system refuses is documented as carefully as the behaviour it performs.
 
-When a recurring charge fails, PayPilot turns the `invoice.payment_failed` event into
+When a recurring charge fails, Failed Payment Helper turns the `invoice.payment_failed` event into
 a diagnosis, a retry strategy and a drafted dunning email in a single API call.
 
 It's built as a small, readable [LangGraph](https://langchain-ai.github.io/langgraph/)
@@ -55,7 +55,7 @@ flowchart LR
 ### Why RAG?
 
 The recovery quality depends on dunning best-practice - retry timing, tone, when to
-offer a grace period. Rather than bake that into prompts, PayPilot keeps it in an
+offer a grace period. Rather than bake that into prompts, Failed Payment Helper keeps it in an
 editable knowledge source ([`data/playbook.md`](data/playbook.md)) that the
 retriever feeds into the diagnosis and drafting nodes.
 
@@ -118,8 +118,8 @@ The LLM writes the *message*; the *policy* stays predictable.
 
 [irreversible-reach](https://github.com/IvanSFlowGit/irreversible-reach) maps which
 model-produced values in an agent can reach an action that cannot be undone. Its
-[PayPilot manifest](https://github.com/IvanSFlowGit/irreversible-reach/blob/main/examples/paypilot.yaml)
-marks sending an email as PayPilot's only irreversible action, with deterministic
+[Failed Payment Helper manifest](https://github.com/IvanSFlowGit/irreversible-reach/blob/main/examples/paypilot.yaml)
+marks sending an email as Failed Payment Helper's only irreversible action, with deterministic
 guards in front of it; remove those guards and it fails. A manifest describes code,
 it does not test it.
 
@@ -195,7 +195,7 @@ delivery has either. The handler is exercised offline by `tests/test_stripe.py`.
 `POST /webhooks/stripe` accepts a real Stripe `invoice.payment_failed` event. It
 verifies the `Stripe-Signature` header (HMAC-SHA256) when `STRIPE_WEBHOOK_SECRET`
 is set, acknowledges other event types with a `200` so Stripe won't retry, maps
-Stripe decline codes (`expired_card`, `insufficient_funds`, ...) to PayPilot's
+Stripe decline codes (`expired_card`, `insufficient_funds`, ...) to Failed Payment Helper's
 failure codes, and runs the recovery graph. Point a webhook (or
 `stripe trigger invoice.payment_failed`) at it; add
 `metadata.paypilot_customer_id` to resolve a demo customer.
@@ -209,11 +209,11 @@ delivery has reached it. The handler is exercised offline by `tests/test_recharg
 `charge/max_retries_reached` deliveries for Shopify subscription stores. It checks
 `X-Recharge-Hmac-Sha256` against `RECHARGE_CLIENT_SECRET` the way Recharge
 documents it, and maps every one of Recharge's 109 published error types to a
-PayPilot failure code ([the full table](docs/recharge-error-types.md)). Recharge runs its own retries, so when it will retry, its
+Failed Payment Helper failure code ([the full table](docs/recharge-error-types.md)). Recharge runs its own retries, so when it will retry, its
 `retry_date` is reported as the schedule with `source="recharge"` and no customer
 email is drafted (`message_suppressed: "recharge_retry_scheduled"`). Errors that are
 not a payment problem the customer can fix (inventory, shipping, tax, test mode)
-and error types PayPilot does not recognise are acknowledged and not run, so no
+and error types Failed Payment Helper does not recognise are acknowledged and not run, so no
 customer gets an email about them.
 
 A merchant comes on in three steps. They create an API token and copy the API
@@ -245,7 +245,7 @@ and the landing page ships `SoftwareApplication` + `FAQPage` JSON-LD.
 
 ## The closed recovery loop
 
-PayPilot does not stop at drafting. It records what failed, what it sent, and
+Failed Payment Helper does not stop at drafting. It records what failed, what it sent, and
 what happened next, so "we recovered X" is a figure you can audit rather than a
 claim.
 
@@ -498,7 +498,7 @@ customers (read) and billing portal sessions (write) - nothing else - and
 registers their own webhook endpoint with its own signing secret. Those keys
 live in their deployment's environment, never in ours, never in code.
 
-PayPilot never collects card details. The only payment surface is a
+Failed Payment Helper never collects card details. The only payment surface is a
 Stripe-hosted page: a billing portal session, or the invoice's
 `hosted_invoice_url`.
 
@@ -594,7 +594,7 @@ against the locked file.
 
 ## The decision slice, on Fly and on AWS
 
-The part of PayPilot that decides money also runs on its own, with nothing else
+The part of Failed Payment Helper that decides money also runs on its own, with nothing else
 attached: one request in, the rules table consulted, a decision out naming the
 rule that fired, and an audit row written before the decision is returned. It
 is standard library only (`app/decision.py`), so the same code serves it in two
@@ -880,7 +880,7 @@ read-only. Read-only is enforced differently per vendor and the code says which:
 |---|---|
 | Xero | granular `.read` scopes; every write-capable and deprecated broad scope is refused; the Remote MCP server is limited to five named reading tools |
 | Sage | the `readonly` scope; `full_access` is refused |
-| QuickBooks Online | the vendor offers no read-only scope, so only PayPilot's client keeps it read-only: a GET on the company `query` endpoint with a `select` statement, and nothing else |
+| QuickBooks Online | the vendor offers no read-only scope, so only Failed Payment Helper's client keeps it read-only: a GET on the company `query` endpoint with a `select` statement, and nothing else |
 
 A bank feed is read for one purpose: [`app/in_flight.py`](app/in_flight.py) holds a chase
 while a credit carrying the invoice number is pending (3 business days) or booked (5), then
@@ -974,12 +974,12 @@ modes, full detail in [`docs/approval.md`](docs/approval.md):
   nothing.
 * `gmail` and `imap`: the draft is placed in the approver's own Drafts folder
   ([`app/mailbox_approval.py`](app/mailbox_approval.py)). They press Send in their
-  mail app and PayPilot notices, matching the sent message by an
+  mail app and Failed Payment Helper notices, matching the sent message by an
   `X-PayPilot-Approval` header, not by id, because a mail client sends by
   composing a new message. A vanished draft is held for a grace period before it
   counts as a skip, because a skip suppresses every later request for that
   invoice. IMAP covers Proton Mail through Bridge, which needs a paid plan and has
-  to run on the same machine as PayPilot, and Gmail through an app password.
+  to run on the same machine as Failed Payment Helper, and Gmail through an app password.
 
 **Not proven:** `gmail` and `imap` are tested against in-memory fakes that answer
 the same command shapes, not against a real mailbox. Whether Gmail keeps the
@@ -1188,7 +1188,7 @@ region on Fly.io. A deployment that must keep data in the EU leaves both switche
 the code on 2026-11-23; see `docs/security.md`.
 
 Every field on a `payment_failed` event and every customer record is treated as
-untrusted, because in production it would be. PayPilot applies a small AI-security
+untrusted, because in production it would be. Failed Payment Helper applies a small AI-security
 baseline end to end:
 
 - **Untrusted-input fencing.** Webhook and customer strings are wrapped in a
@@ -1254,13 +1254,13 @@ permanent regression test.
 
 ## Compliance posture
 
-PayPilot is built to be **GDPR-ready and SOC2-ready in
+Failed Payment Helper is built to be **GDPR-ready and SOC2-ready in
 architecture** - the controls exist and are evidenced in code and tests; the
 formal SOC2 certificate is a paperwork step run only when a signed deal needs it,
 not a claim made here.
 Streamflow is the data **processor**; the client is the **controller**, acting on
 its own existing customer relationship (legitimate interest / contract), so
-PayPilot adds no fresh consent flow.
+Failed Payment Helper adds no fresh consent flow.
 Data is minimized by design: the recovery ledger stores a customer id and invoice
 state, never a card number and never a name or email - those live only in the
 operator roster.
@@ -1427,7 +1427,7 @@ docker run -p 8000:8000 --env-file .env paypilot
 **Source-available, not open source.** Read it, run it, fork it, study it - for
 any noncommercial purpose, including assessing my work for hiring.
 
-Running PayPilot to recover payments for your own business or a client's, or
+Running Failed Payment Helper to recover payments for your own business or a client's, or
 shipping it inside a paid product or service, needs a commercial licence.
 [PolyForm Noncommercial 1.0.0](LICENSE); get in touch for commercial terms.
 
@@ -1455,6 +1455,6 @@ paying for. The code was never the hard bit.
 - **Fails safe.** Unknown customers and unexpected failure codes degrade to sane
   defaults instead of raising, so a malformed webhook never takes the endpoint down.
 
-PayPilot is a focused portfolio project: a realistic, testable agentic system -
+Failed Payment Helper is a focused portfolio project: a realistic, testable agentic system -
 RAG + LangGraph + FastAPI - applied to a problem (involuntary churn / dunning) where
 recovered revenue is directly measurable.

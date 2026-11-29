@@ -1,6 +1,6 @@
-# The PayPilot decision contract
+# The Failed Payment Helper decision contract
 
-PayPilot is not a Stripe product with a Recharge add-on. It is a decision service with
+Failed Payment Helper is not a Stripe product with a Recharge add-on. It is a decision service with
 two required fields, and the two provider modules in `app/` are convenience adapters onto
 it. The platform never enters the decision, so the platform is never the constraint.
 
@@ -130,7 +130,7 @@ has to run against any already-deployed database.
 The route is in the OpenAPI document, so `GET /docs` and `GET /openapi.json` on a running
 instance list `POST /decide` and `GET /decisions/{invoice_id}` with their schemas. Until
 2026-10-03 both carried `include_in_schema=False` and were invisible there, which meant
-anyone evaluating PayPilot could read every page of the documentation and never find the
+anyone evaluating Failed Payment Helper could read every page of the documentation and never find the
 one route that makes it work with any platform.
 
 ## Reproducing these claims

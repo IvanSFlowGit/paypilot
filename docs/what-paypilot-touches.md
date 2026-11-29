@@ -1,21 +1,21 @@
-# What PayPilot touches
+# What Failed Payment Helper touches
 
 One page for a client's IT or finance lead. Every statement here is pinned by
 `tests/test_egress_inventory.py`: if the code changes what it can reach, that test fails until the change is reviewed and this page is updated.
 
 ## The short version
 
-PayPilot reads failed-payment events, decides what to do, and writes a message for a person to approve.
+Failed Payment Helper reads failed-payment events, decides what to do, and writes a message for a person to approve.
 By default **it sends nothing**, and by default **a person approves every message**.
 
-## What goes out of PayPilot
+## What goes out of Failed Payment Helper
 
 | To | What | Why | When |
 |---|---|---|---|
 | Resend (`api.resend.com`) | One email per approved message | The approved message is delivered to your customer | Only when sending is switched on AND a person approved it AND the recipient is on your allowlist |
 | Stripe (`api.stripe.com`) | One call: create a billing-portal session | Gives the customer a card-update link | Only when drafting a message that needs the link. Creates a link. Moves no money. |
-| Google (`gmail.googleapis.com`, `oauth2.googleapis.com`) | Create, read and delete **drafts** in a mailbox you connect; read the Subject, To and one PayPilot header of recent sent messages to the customer in question | Puts the proposed message in your own Drafts folder so you review it in Gmail, and notices when you sent it | Only in Gmail mode. No send call exists in the code. |
-| Your IMAP server | Add, find and delete PayPilot's own draft in your Drafts folder | Same, for Proton Mail Bridge or any IMAP mailbox | Only in IMAP mode. |
+| Google (`gmail.googleapis.com`, `oauth2.googleapis.com`) | Create, read and delete **drafts** in a mailbox you connect; read the Subject, To and one Failed Payment Helper header of recent sent messages to the customer in question | Puts the proposed message in your own Drafts folder so you review it in Gmail, and notices when you sent it | Only in Gmail mode. No send call exists in the code. |
+| Your IMAP server | Add, find and delete Failed Payment Helper's own draft in your Drafts folder | Same, for Proton Mail Bridge or any IMAP mailbox | Only in IMAP mode. |
 | OpenAI (`api.openai.com`) | The wording task, with names and addresses masked. Also, only in the optional mailbox script run with `--propose-disputes`, up to six recent customer replies per invoice with addresses, phone numbers, bank numbers and names masked, to propose "disputed" or "stuck in approval" for a person to review | Polishes the message text | Only when LLM drafting is switched on. Off by default. |
 | Your mailbox (Gmail API, Microsoft Graph at `graph.microsoft.com` and `login.microsoftonline.com`, or an IMAP server) | **Read-only** reads of recent messages, made only by the optional `scripts/mailbox_facts_export.py`, never by the running service | Finds messages that name one of your invoice numbers, to count chases and replies and read a promised pay date | Only when an operator runs that script with a mailbox connected. Off by default. Fetches are size capped; nothing is sent, labelled, marked read or deleted. |
 | Mercury (`api.mercury.com`) | Read-only account lookup | Confirms a payment arrived | Only when you connect a Mercury token. |
@@ -24,7 +24,7 @@ Nothing else. There is no SMTP, no raw socket and no other HTTP client in the ap
 
 One addition, only when the operator turns it on: with `PAYPILOT_DB_BACKEND=postgres` the application also opens a verified-TLS connection to the operator's own Postgres server (through the `pg8000` driver, not a raw socket in application code). That connection carries the ledger and goes nowhere near your systems. It is off by default and is not used in a per-client SQLite deployment.
 
-## What PayPilot never does
+## What Failed Payment Helper never does
 
 * It does not charge a card, refund, capture, transfer or pay out. The only Stripe write is the
   billing-portal link above.
@@ -51,7 +51,7 @@ One addition, only when the operator turns it on: with `PAYPILOT_DB_BACKEND=post
 
 ## Data
 
-Per-customer events and messages are stored in your account's own partition of the ledger. PayPilot masks names and
+Per-customer events and messages are stored in your account's own partition of the ledger. Failed Payment Helper masks names and
 addresses in text sent to a language model (see `app/pii.py`). Right-of-access export and erasure are one command each.
 
 Questions go to the operator listed in your onboarding sheet.
