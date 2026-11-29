@@ -209,18 +209,19 @@
 
   header.top {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 20px 0; gap: 16px;
+    padding: 20px 0; gap: 14px 20px; flex-wrap: wrap;
   }
-  .logo { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 18px; }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 18px; white-space: nowrap; flex: 0 0 auto; line-height: 1.25; }
+  .logo .mark { flex: 0 0 auto; }
   .logo .mark {
     width: 30px; height: 30px; border-radius: 9px;
     background: var(--brand);
     display: grid; place-items: center; color: #06122b; font-weight: 800;
   }
-  .top nav { display: flex; gap: 10px; align-items: center; font-size: 14px; flex-wrap: wrap; }
+  .top nav { display: flex; gap: 6px; align-items: center; font-size: 14px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; }
   .top nav a {
     font-weight: 600; font-size: 14px; color: var(--ink);
-    padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line);
+    padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); white-space: nowrap;
     background: var(--panel-2); transition: .15s;
   }
   .top nav a:hover { border-color: var(--brand); color: var(--ink); text-decoration: none; }
@@ -264,6 +265,7 @@
 
   .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
   @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .top nav { justify-content: flex-start; } }
 
   .card {
     background: var(--panel); border: 1px solid var(--line);
