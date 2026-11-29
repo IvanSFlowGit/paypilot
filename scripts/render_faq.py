@@ -46,16 +46,16 @@ LLMS = ROOT / "app" / "static" / "llms.txt"
 #: overrides it for llms.txt where an answer engine benefits from the pointer.
 FAQ: tuple[dict[str, str], ...] = (
     {
-        "question": "What is PayPilot?",
+        "question": "What is Failed Payment Helper?",
         "answer": (
-            "PayPilot recovers failed subscription payments. A fixed rules table decides "
+            "Failed Payment Helper recovers failed subscription payments. A fixed rules table decides "
             "what happens next and a language model only writes the wording. Every "
             "decision stores the rule that applied, and nothing is sent until a person "
             "approves it. It has no paying clients yet."
         ),
     },
     {
-        "question": "How does PayPilot decide the retry strategy?",
+        "question": "How does Failed Payment Helper decide the retry strategy?",
         "answer": (
             "A fixed rules table picks the retry step and timing from the failure reason, not the "
             "language model, so the same failure always gets the same answer. When the customer is "
@@ -64,7 +64,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "What does PayPilot refuse to do?",
+        "question": "What does Failed Payment Helper refuse to do?",
         "answer": (
             "It refuses to send a message unless sending is switched on, a person has "
             "approved it and the recipient is on an allowlist; an empty allowlist means "
@@ -82,7 +82,7 @@ FAQ: tuple[dict[str, str], ...] = (
             "language model for the wording is a separate setting that is off by default."
         ),
         "answer_long": (
-            "No. With no OpenAI key set, PayPilot runs a deterministic mock mode using "
+            "No. With no OpenAI key set, Failed Payment Helper runs a deterministic mock mode using "
             "grounded playbook templates and a lexical retriever, so the demo works "
             "offline, free, and with no signup. Adding an API key alone changes nothing: "
             "live model drafting also requires PAYPILOT_LLM_DRAFT=1. The default path "
@@ -90,13 +90,13 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Does PayPilot handle ACH returns as well as card declines?",
+        "question": "Does Failed Payment Helper handle ACH returns as well as card declines?",
         "answer": (
             "The dunning agent handles card and subscription charge failures: its tables "
-            "are card decline codes and Recharge error types. ACH is separate. PayPilot "
+            "are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper "
             "publishes a deterministic decision table for returned ACH debits at "
             "/ach-returns, where 17 return codes sort into 5 decisions, and that table is "
-            "not wired into the dunning agent. Saying PayPilot handles ACH would overstate "
+            "not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate "
             "it; it publishes a decision table for ACH."
         ),
     },
@@ -123,7 +123,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Can an agent call PayPilot over MCP?",
+        "question": "Can an agent call Failed Payment Helper over MCP?",
         "answer": (
             "Yes. The ACH decision table can be used by an AI assistant through a read-only "
             "connection. The assistant asks, the table decides, and the answer says which rule "
@@ -142,14 +142,14 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "What technology does PayPilot use?",
+        "question": "What technology does Failed Payment Helper use?",
         "answer": (
             "It is written in Python and runs as a web service. A set of automated tests and "
             "checks runs offline, with no model and no network."
         ),
     },
     {
-        "question": "How does PayPilot measure recovered revenue?",
+        "question": "How does Failed Payment Helper measure recovered revenue?",
         "answer": (
             "Every response quantifies the amount at risk, the recovery likelihood, the "
             "expected recovered value, and the annual revenue at risk if the customer "
@@ -164,9 +164,9 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Does PayPilot send emails on its own, and does it work with Gmail or Proton Mail?",
+        "question": "Does Failed Payment Helper send emails on its own, and does it work with Gmail or Proton Mail?",
         "answer": (
-            "No. By default PayPilot sends nothing and a person approves every message. It writes "
+            "No. By default Failed Payment Helper sends nothing and a person approves every message. It writes "
             "the proposed message and either emails the approver a link, or puts it in your own "
             "Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail "
             "Bridge, so you read it there and press Send yourself. In those modes it creates, reads "
@@ -174,7 +174,7 @@ FAQ: tuple[dict[str, str], ...] = (
             "switched on, a person approved that message, and the recipient is on an allowlist."
         ),
         "answer_long": (
-            "No. By default PayPilot sends nothing and a person approves every message. It writes "
+            "No. By default Failed Payment Helper sends nothing and a person approves every message. It writes "
             "the proposed message and either emails the approver a link, or puts it in your own "
             "Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail "
             "Bridge, so you read it there and press Send yourself. In those modes it creates, reads "
@@ -206,7 +206,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "What does PayPilot do when a customer says they have already paid?",
+        "question": "What does Failed Payment Helper do when a customer says they have already paid?",
         "answer": (
             "It reads the reply, checks the claim against a bank feed where one is connected, "
             "and drafts one reply for a person to approve. It never says a payment was "
@@ -234,13 +234,13 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "How is PayPilot different from using Claude in Excel on the same data?",
+        "question": "How is Failed Payment Helper different from using Claude in Excel on the same data?",
         "answer": (
             "Claude in Excel is a general assistant: a person asks, a model reads the workbook "
             "and answers or edits. That is useful for one-off analysis, and Anthropic's own "
             "documentation says the add-in sends the content it reads to Anthropic, that files "
             "from outside sources can carry hidden instructions, and that it should only be "
-            "used on trusted spreadsheets. PayPilot is a fixed procedure. Which invoice gets "
+            "used on trusted spreadsheets. Failed Payment Helper is a fixed procedure. Which invoice gets "
             "which label, and whether chasing stops, is decided by written rules with no model "
             "in that step, so the same ledger gives the same answer every run and a customer's "
             "email cannot change the decision. The wording step masks names and addresses "
@@ -256,21 +256,21 @@ FAQ: tuple[dict[str, str], ...] = (
             "retention settings, and that files from outside sources can contain hidden "
             "instructions that make it extract or change data, so it should only be used on "
             "trusted spreadsheets. A tenant ledger or an inbox full of customer replies is "
-            "exactly the untrusted input that warning describes. PayPilot works the other way "
+            "exactly the untrusted input that warning describes. Failed Payment Helper works the other way "
             "round. Which invoice gets which label, and whether chasing stops, is decided by "
             "written rules with no model in that step, so the same ledger gives the same "
             "answer on every run and a customer's email cannot change the decision. The "
             "reply reader is rules too. The wording step masks names and addresses before it "
             "leaves, nothing is sent without a person approving it, every outbound "
             "connection is listed in docs/what-paypilot-touches.md and pinned by a test, and "
-            "bank and accounting access is read-only. PayPilot does not replace a "
+            "bank and accounting access is read-only. Failed Payment Helper does not replace a "
             "spreadsheet assistant for exploring data. It is for the repeatable step that "
             "decides who is chased, where a wrong or manipulated answer costs money or a "
             "complaint."
         ),
     },
     {
-        "question": "How does PayPilot handle security and customer data?",
+        "question": "How does Failed Payment Helper handle security and customer data?",
         "answer": (
             "It collects as little as it can. Customer names are replaced with scrambled codes "
             "before the rules run, the reply reader and the decision step run no model, and "
@@ -286,7 +286,7 @@ FAQ: tuple[dict[str, str], ...] = (
             "before the rules run, the reply reader and the decision step run no model, and "
             "the only text that reaches a model is a wording task with names and addresses "
             "masked. Bank, Xero, Sage and mailbox access is read-only by the vendor's own "
-            "scope. QuickBooks has no read-only scope, so a guard in PayPilot's client "
+            "scope. QuickBooks has no read-only scope, so a guard in Failed Payment Helper's client "
             "permits only a read query and is tested by mutation. Nothing is sent without a "
             "person approving it, and a request to stop contact outranks every other rule. "
             "Hostile input is treated as data: control characters are refused, quoted text "
@@ -301,7 +301,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Does PayPilot stop chasing while a payment is on its way?",
+        "question": "Does Failed Payment Helper stop chasing while a payment is on its way?",
         "answer": (
             "Yes, where a bank feed shows a credit carrying the invoice number. A pending "
             "credit pauses the chase for 3 business days and a booked credit for 5, then the "
@@ -312,11 +312,11 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Can PayPilot read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?",
+        "question": "Can Failed Payment Helper read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?",
         "answer": (
             "The readers are built and have only run on invented data. Xero and Sage can be "
             "limited to read-only scopes, and the code refuses any write scope. QuickBooks "
-            "Online has no read-only scope, so only PayPilot's own client keeps it read-only: "
+            "Online has no read-only scope, so only Failed Payment Helper's own client keeps it read-only: "
             "it allows a single kind of GET request and refuses everything else. The Outlook "
             "reader asks for Mail.Read only and keeps a message only when it matches a known "
             "invoice. The bank feed reader parses a standard bank response offline and has no "
@@ -337,7 +337,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Is PayPilot GDPR and SOC2-ready?",
+        "question": "Is Failed Payment Helper GDPR and SOC2-ready?",
         "answer": (
             "Yes, with controls evidenced in code: personal data is masked before the model "
             "and is not stored in the ledger, scripted and tested jobs export and erase a "
@@ -360,7 +360,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Can PayPilot label unpaid invoices that are overdue?",
+        "question": "Can Failed Payment Helper label unpaid invoices that are overdue?",
         "answer": (
             "Yes, as a separate layer from the card decline table. It reads a CSV export "
             "plus a few facts you supply (chases sent, replies received, a dispute flag, "
@@ -385,7 +385,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Can PayPilot read a rent or service charge ledger from a property system?",
+        "question": "Can Failed Payment Helper read a rent or service charge ledger from a property system?",
         "answer": (
             "It reads a CSV export of the ledger, with the item named as rent or service "
             "charge in the draft. UK exports often use day-first dates and amounts such as "
@@ -399,7 +399,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Does PayPilot work with Unit or another ACH processor?",
+        "question": "Does Failed Payment Helper work with Unit or another ACH processor?",
         "answer": (
             "There is a translation from Unit's published list of return reasons to ACH "
             "codes, and an offline tool that replays a saved delivery through the ACH "
@@ -415,7 +415,7 @@ FAQ: tuple[dict[str, str], ...] = (
         ),
     },
     {
-        "question": "Can several clients share one PayPilot deployment?",
+        "question": "Can several clients share one Failed Payment Helper deployment?",
         "answer": (
             "Yes, or each client can have their own. Separate deployments, each with its own "
             "database and keys, give the strongest separation and remain available. One "

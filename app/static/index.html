@@ -3,24 +3,24 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PayPilot - failed payment recovery, human approved</title>
+<title>Failed Payment Helper - fixed rules, human approved</title>
 <meta name="description" content="Failed payment recovery. A fixed rules table decides what happens, a language model writes the wording only, and a person approves every message." />
 <link rel="canonical" href="https://paypilot.fly.dev/" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://paypilot.fly.dev/" />
-<meta property="og:title" content="PayPilot - failed payment recovery, human approved" />
+<meta property="og:title" content="Failed Payment Helper - fixed rules, human approved" />
 <meta property="og:description" content="A fixed rules table decides what happens to a failed payment, the model writes the wording, and a person approves every message. Nothing is sent by default." />
 <meta property="og:image" content="https://paypilot.fly.dev/static/og.png" />
 <meta property="og:image:width" content="2400" />
 <meta property="og:image:height" content="1260" />
-<meta property="og:image:alt" content="PayPilot - failed payment recovery, human approved" />
-<meta property="og:site_name" content="PayPilot" />
+<meta property="og:image:alt" content="Failed Payment Helper - fixed rules, human approved" />
+<meta property="og:site_name" content="Failed Payment Helper" />
 <meta property="og:locale" content="en_US" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="PayPilot - failed payment recovery, human approved" />
+<meta name="twitter:title" content="Failed Payment Helper - fixed rules, human approved" />
 <meta name="twitter:description" content="A fixed rules table decides what happens to a failed payment, the model writes the wording, and a person approves every message. Nothing is sent by default." />
 <meta name="twitter:image" content="https://paypilot.fly.dev/static/og.png" />
-<meta name="twitter:image:alt" content="PayPilot - failed payment recovery, human approved" />
+<meta name="twitter:image:alt" content="Failed Payment Helper - fixed rules, human approved" />
 <meta name="author" content="Ivan Skachek" />
 <meta name="robots" content="index,follow" />
 <meta name="theme-color" content="#ffffff" />
@@ -29,7 +29,7 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "PayPilot",
+  "name": "Failed Payment Helper",
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
   "url": "https://paypilot.fly.dev/",
@@ -50,10 +50,10 @@
 }
 </script>
 <script type="application/ld+json">
-{ "@context": "https://schema.org", "@type": "Organization", "name": "PayPilot", "url": "https://paypilot.fly.dev/", "description": "Failed payment recovery with fixed rules and human approval.", "founder": { "@type": "Person", "name": "Ivan Skachek" }, "sameAs": ["https://github.com/IvanSFlowGit/paypilot", "https://www.linkedin.com/in/ivansflow/"] }
+{ "@context": "https://schema.org", "@type": "Organization", "name": "Failed Payment Helper", "url": "https://paypilot.fly.dev/", "description": "Failed payment recovery with fixed rules and human approval.", "founder": { "@type": "Person", "name": "Ivan Skachek" }, "sameAs": ["https://github.com/IvanSFlowGit/paypilot", "https://www.linkedin.com/in/ivansflow/"] }
 </script>
 <script type="application/ld+json">
-{ "@context": "https://schema.org", "@type": "WebSite", "name": "PayPilot", "url": "https://paypilot.fly.dev/", "description": "Failed payment recovery with fixed rules and human approval." }
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "Failed Payment Helper", "url": "https://paypilot.fly.dev/", "description": "Failed payment recovery with fixed rules and human approval." }
 </script>
 <script type="application/ld+json">
 {
@@ -62,17 +62,17 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "What is PayPilot?",
-      "acceptedAnswer": { "@type": "Answer", "text": "PayPilot recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet." }
+      "name": "What is Failed Payment Helper?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Failed Payment Helper recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet." }
     },
     {
       "@type": "Question",
-      "name": "How does PayPilot decide the retry strategy?",
+      "name": "How does Failed Payment Helper decide the retry strategy?",
       "acceptedAnswer": { "@type": "Answer", "text": "A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so." }
     },
     {
       "@type": "Question",
-      "name": "What does PayPilot refuse to do?",
+      "name": "What does Failed Payment Helper refuse to do?",
       "acceptedAnswer": { "@type": "Answer", "text": "It refuses to send a message unless sending is switched on, a person has approved it and the recipient is on an allowlist; an empty allowlist means nobody. A drafted message that carries a link it did not sanction, or anything shaped like a secret, is replaced with fixed copy, and a send that fails the same check is refused. It refuses to return a decision it could not record. Refusals are stored in separate places today, not in one ledger." }
     },
     {
@@ -82,8 +82,8 @@
     },
     {
       "@type": "Question",
-      "name": "Does PayPilot handle ACH returns as well as card declines?",
-      "acceptedAnswer": { "@type": "Answer", "text": "The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. PayPilot publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying PayPilot handles ACH would overstate it; it publishes a decision table for ACH." }
+      "name": "Does Failed Payment Helper handle ACH returns as well as card declines?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH." }
     },
     {
       "@type": "Question",
@@ -92,23 +92,23 @@
     },
     {
       "@type": "Question",
-      "name": "Can an agent call PayPilot over MCP?",
+      "name": "Can an agent call Failed Payment Helper over MCP?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes. The ACH decision table can be used by an AI assistant through a read-only connection. The assistant asks, the table decides, and the answer says which rule applied, so no model makes the decision. Nothing is written and nothing reaches the network." }
     },
     {
       "@type": "Question",
-      "name": "What technology does PayPilot use?",
+      "name": "What technology does Failed Payment Helper use?",
       "acceptedAnswer": { "@type": "Answer", "text": "It is written in Python and runs as a web service. A set of automated tests and checks runs offline, with no model and no network." }
     },
     {
       "@type": "Question",
-      "name": "How does PayPilot measure recovered revenue?",
+      "name": "How does Failed Payment Helper measure recovered revenue?",
       "acceptedAnswer": { "@type": "Answer", "text": "Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate." }
     },
     {
       "@type": "Question",
-      "name": "Does PayPilot send emails on its own, and does it work with Gmail or Proton Mail?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. By default PayPilot sends nothing and a person approves every message. It writes the proposed message and either emails the approver a link, or puts it in your own Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail Bridge, so you read it there and press Send yourself. In those modes it creates, reads and deletes only its own drafts. Delivery through Resend happens only when sending is switched on, a person approved that message, and the recipient is on an allowlist." }
+      "name": "Does Failed Payment Helper send emails on its own, and does it work with Gmail or Proton Mail?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. By default Failed Payment Helper sends nothing and a person approves every message. It writes the proposed message and either emails the approver a link, or puts it in your own Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail Bridge, so you read it there and press Send yourself. In those modes it creates, reads and deletes only its own drafts. Delivery through Resend happens only when sending is switched on, a person approved that message, and the recipient is on an allowlist." }
     },
     {
       "@type": "Question",
@@ -117,28 +117,28 @@
     },
     {
       "@type": "Question",
-      "name": "What does PayPilot do when a customer says they have already paid?",
+      "name": "What does Failed Payment Helper do when a customer says they have already paid?",
       "acceptedAnswer": { "@type": "Answer", "text": "It reads the reply, checks the claim against a bank feed where one is connected, and drafts one reply for a person to approve. It never says a payment was received unless a credit carrying the invoice number is found, and a pending credit is described as pending. With no bank feed, or a feed it cannot reach, the reply says so and goes to a person. Disputes, double charges, cancellations, shortfalls and requests to stop contact are routed to a person with a holding reply that admits nothing. No model runs, the customer's own words are never copied into the reply, and nothing is sent. The bank feed is simulated in the public demo." }
     },
     {
       "@type": "Question",
-      "name": "How is PayPilot different from using Claude in Excel on the same data?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Claude in Excel is a general assistant: a person asks, a model reads the workbook and answers or edits. That is useful for one-off analysis, and Anthropic's own documentation says the add-in sends the content it reads to Anthropic, that files from outside sources can carry hidden instructions, and that it should only be used on trusted spreadsheets. PayPilot is a fixed procedure. Which invoice gets which label, and whether chasing stops, is decided by written rules with no model in that step, so the same ledger gives the same answer every run and a customer's email cannot change the decision. The wording step masks names and addresses before it leaves, nothing is sent without a person approving it, and every outbound connection is listed and pinned by a test." }
+      "name": "How is Failed Payment Helper different from using Claude in Excel on the same data?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Claude in Excel is a general assistant: a person asks, a model reads the workbook and answers or edits. That is useful for one-off analysis, and Anthropic's own documentation says the add-in sends the content it reads to Anthropic, that files from outside sources can carry hidden instructions, and that it should only be used on trusted spreadsheets. Failed Payment Helper is a fixed procedure. Which invoice gets which label, and whether chasing stops, is decided by written rules with no model in that step, so the same ledger gives the same answer every run and a customer's email cannot change the decision. The wording step masks names and addresses before it leaves, nothing is sent without a person approving it, and every outbound connection is listed and pinned by a test." }
     },
     {
       "@type": "Question",
-      "name": "How does PayPilot handle security and customer data?",
+      "name": "How does Failed Payment Helper handle security and customer data?",
       "acceptedAnswer": { "@type": "Answer", "text": "It collects as little as it can. Customer names are replaced with scrambled codes before the rules run, the reply reader and the decision step run no model, and the only text that reaches a model is a wording task with names and addresses masked. Bank, Xero, QuickBooks, Sage and mailbox access is read-only. Nothing is sent without a person approving it, and a request to stop contact outranks every other rule. Hostile input is treated as data: control characters are refused, quoted text is ignored and the customer's words are never copied into a reply. It has not had an external penetration test." }
     },
     {
       "@type": "Question",
-      "name": "Does PayPilot stop chasing while a payment is on its way?",
+      "name": "Does Failed Payment Helper stop chasing while a payment is on its way?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes, where a bank feed shows a credit carrying the invoice number. A pending credit pauses the chase for 3 business days and a booked credit for 5, then the pause ends, so a payment that never arrives is chased again. An amount-only match does not pause anything. Those two periods are starting values, not measured figures, there is no bank holiday calendar, and this has only run on invented bank data." }
     },
     {
       "@type": "Question",
-      "name": "Can PayPilot read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?",
-      "acceptedAnswer": { "@type": "Answer", "text": "The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only PayPilot's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use." }
+      "name": "Can Failed Payment Helper read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only Failed Payment Helper's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use." }
     },
     {
       "@type": "Question",
@@ -147,12 +147,12 @@
     },
     {
       "@type": "Question",
-      "name": "Is PayPilot GDPR and SOC2-ready?",
+      "name": "Is Failed Payment Helper GDPR and SOC2-ready?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes, with controls evidenced in code: personal data is masked before the model and is not stored in the ledger, scripted and tested jobs export and erase a customer's data end to end, records auto-expire on a configurable retention window, an append-only audit log records every money and auth event, and webhooks and admin routes are authenticated. It is also EU AI Act limited-risk with a configurable AI-assistance disclosure on generated emails. SOC2-ready means the controls are built and evidenced, not that a certification audit has been run." }
     },
     {
       "@type": "Question",
-      "name": "Can PayPilot label unpaid invoices that are overdue?",
+      "name": "Can Failed Payment Helper label unpaid invoices that are overdue?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes, as a separate layer from the card decline table. It reads a CSV export plus a few facts you supply (chases sent, replies received, a dispute flag, a promised-by date) and returns one of five labels or UNKNOWN, with the rule that fired. It is arithmetic and flags only, with no model, and an untracked reply count is UNKNOWN rather than zero. Readers for Xero, QuickBooks Online and Sage invoices exist and have only run on invented data, as has the label layer itself; none has seen a real business's records." }
     },
     {
@@ -162,17 +162,17 @@
     },
     {
       "@type": "Question",
-      "name": "Can PayPilot read a rent or service charge ledger from a property system?",
+      "name": "Can Failed Payment Helper read a rent or service charge ledger from a property system?",
       "acceptedAnswer": { "@type": "Answer", "text": "It reads a CSV export of the ledger, with the item named as rent or service charge in the draft. UK exports often use day-first dates and amounts such as \u00a31,250.00, so the profile states which date format and amount style the file uses. Nothing is detected, because 02/01/2026 is two different days depending on the system. Negatives, credits and malformed amounts are refused row by row. A tenant who says they cannot pay, reports a repair or is waiting for a benefit payment gets a holding reply and a person decides. No property management system is connected, it has only run on invented exports, and rent arrears rules that depend on jurisdiction and tenancy are not encoded." }
     },
     {
       "@type": "Question",
-      "name": "Does PayPilot work with Unit or another ACH processor?",
+      "name": "Does Failed Payment Helper work with Unit or another ACH processor?",
       "acceptedAnswer": { "@type": "Answer", "text": "There is a translation from Unit's published list of return reasons to ACH codes, and an offline tool that replays a saved delivery through the ACH table. A receiver checks Unit's signature, decides each returned payment from that table and records it, and sends and retries nothing. A reason that is missing from the event is held for a person and never guessed; an admin can then supply the code through a token-gated route, which appends the table's decision beside the hold. Unit's support has said in writing that the return code is on the event's reason attribute, but nothing here has seen a live returned-payment event. Any other processor can call the decision API with an invoice id and a failure code." }
     },
     {
       "@type": "Question",
-      "name": "Can several clients share one PayPilot deployment?",
+      "name": "Can several clients share one Failed Payment Helper deployment?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes, or each client can have their own. Separate deployments, each with its own database and keys, give the strongest separation and remain available. One deployment can also serve several clients: every ledger row carries a tenant, every query is scoped to it, each client has its own webhook address and signing secret (stored encrypted and never readable back), access is by per-client tokens with roles, and a suspended client is never mailed. That separation is enforced in the application and checked by tests. A client who needs the strongest separation is given their own deployment. No production run has yet served more than one client." }
     }
   ]
@@ -347,7 +347,7 @@
 <div class="wrap">
 
   <header class="top">
-    <div class="logo"><span class="mark">P</span> PayPilot</div>
+    <div class="logo"><span class="mark">F</span> <span>Failed Payment Helper<small style="display:block;font-weight:500;font-size:12px;color:var(--ink)">Fixed rules, human approved</small></span></div>
     <nav>
       <a class="nav-dash" href="/report/sample">Dashboard</a>
       <a href="#replies">Customer replies</a>
@@ -365,7 +365,7 @@
     <span class="pill" id="modePill">Live demo</span>
     <h1>Failed payments cost you revenue you have already earned</h1>
     <p class="lede">
-      When a customer's card fails, PayPilot works out why, picks the next step, and writes the email.
+      When a customer's card fails, Failed Payment Helper works out why, picks the next step, and writes the email.
       You read it and approve it. Nothing goes out until you do.
     </p>
     <p class="lede">
@@ -433,7 +433,7 @@
 
     <section class="demo" id="replies">
     <h2>Customer replies</h2>
-    <p class="sub">When a customer answers a reminder, PayPilot reads the reply, checks any claim against the bank feed where one is connected, and drafts one reply for a person to approve. No model runs and nothing is sent. In this demo the bank feed is a choice you make.</p>
+    <p class="sub">When a customer answers a reminder, Failed Payment Helper reads the reply, checks any claim against the bank feed where one is connected, and drafts one reply for a person to approve. No model runs and nothing is sent. In this demo the bank feed is a choice you make.</p>
     <div class="grid">
       <div class="card">
         <h3>The customer's reply</h3>
@@ -489,15 +489,15 @@
     <p class="sub">The questions a finance lead usually asks.</p>
     <div class="faq">
       <details open>
-        <summary>What is PayPilot?</summary>
-        <p>PayPilot recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet.</p>
+        <summary>What is Failed Payment Helper?</summary>
+        <p>Failed Payment Helper recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet.</p>
       </details>
       <details>
-        <summary>How does PayPilot decide the retry strategy?</summary>
+        <summary>How does Failed Payment Helper decide the retry strategy?</summary>
         <p>A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so.</p>
       </details>
       <details>
-        <summary>What does PayPilot refuse to do?</summary>
+        <summary>What does Failed Payment Helper refuse to do?</summary>
         <p>It refuses to send a message unless sending is switched on, a person has approved it and the recipient is on an allowlist; an empty allowlist means nobody. A drafted message that carries a link it did not sanction, or anything shaped like a secret, is replaced with fixed copy, and a send that fails the same check is refused. It refuses to return a decision it could not record. Refusals are stored in separate places today, not in one ledger.</p>
       </details>
       <details>
@@ -505,63 +505,63 @@
         <p>No. The demo runs on written templates, so it is free and needs no signup. Using a language model for the wording is a separate setting that is off by default.</p>
       </details>
       <details>
-        <summary>Does PayPilot handle ACH returns as well as card declines?</summary>
-        <p>The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. PayPilot publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying PayPilot handles ACH would overstate it; it publishes a decision table for ACH.</p>
+        <summary>Does Failed Payment Helper handle ACH returns as well as card declines?</summary>
+        <p>The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH.</p>
       </details>
       <details>
         <summary>What is the ACH return-code decision table?</summary>
         <p>Seventeen ACH return codes sorted into five decisions, because there are five answers to the one question that decides what happens next: what has to change before the debit can exist again. Nothing, the account details, their instruction, our own entry, or nothing ever will. Any code the table does not list falls through to the conservative row, where nothing automatic happens, and the answer says it fell through rather than matched.</p>
       </details>
       <details>
-        <summary>Can an agent call PayPilot over MCP?</summary>
+        <summary>Can an agent call Failed Payment Helper over MCP?</summary>
         <p>Yes. The ACH decision table can be used by an AI assistant through a read-only connection. The assistant asks, the table decides, and the answer says which rule applied, so no model makes the decision. Nothing is written and nothing reaches the network.</p>
       </details>
       <details>
-        <summary>What technology does PayPilot use?</summary>
+        <summary>What technology does Failed Payment Helper use?</summary>
         <p>It is written in Python and runs as a web service. A set of automated tests and checks runs offline, with no model and no network.</p>
       </details>
       <details>
-        <summary>How does PayPilot measure recovered revenue?</summary>
+        <summary>How does Failed Payment Helper measure recovered revenue?</summary>
         <p>Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate.</p>
       </details>
       <details>
-        <summary>Does PayPilot send emails on its own, and does it work with Gmail or Proton Mail?</summary>
-        <p>No. By default PayPilot sends nothing and a person approves every message. It writes the proposed message and either emails the approver a link, or puts it in your own Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail Bridge, so you read it there and press Send yourself. In those modes it creates, reads and deletes only its own drafts. Delivery through Resend happens only when sending is switched on, a person approved that message, and the recipient is on an allowlist.</p>
+        <summary>Does Failed Payment Helper send emails on its own, and does it work with Gmail or Proton Mail?</summary>
+        <p>No. By default Failed Payment Helper sends nothing and a person approves every message. It writes the proposed message and either emails the approver a link, or puts it in your own Drafts folder in Gmail, or in any IMAP mailbox such as Proton Mail through Proton Mail Bridge, so you read it there and press Send yourself. In those modes it creates, reads and deletes only its own drafts. Delivery through Resend happens only when sending is switched on, a person approved that message, and the recipient is on an allowlist.</p>
       </details>
       <details>
         <summary>What happens when a customer replies to a dunning email?</summary>
         <p>The automated sequence for that invoice stops, so nothing talks over the customer and a person answers instead. Replies are noticed in two ways: an endpoint that a helpdesk rule or a person can call, and an opt-in watcher that reads a mailbox read-only (IMAP, Gmail or Microsoft Graph) and recognises a real reply by the invoice reference in each email. Out-of-office and bounce messages never stop it, and a bounce is reported as an undelivered reminder. Clearing the hold resumes the sequence at the right step. A reply with a large attachment is still caught by its headers. It has been tested on synthetic mail. A read-only dry run against a real mailbox has read its mail without error, but no real customer reply has been through it yet.</p>
       </details>
       <details>
-        <summary>What does PayPilot do when a customer says they have already paid?</summary>
+        <summary>What does Failed Payment Helper do when a customer says they have already paid?</summary>
         <p>It reads the reply, checks the claim against a bank feed where one is connected, and drafts one reply for a person to approve. It never says a payment was received unless a credit carrying the invoice number is found, and a pending credit is described as pending. With no bank feed, or a feed it cannot reach, the reply says so and goes to a person. Disputes, double charges, cancellations, shortfalls and requests to stop contact are routed to a person with a holding reply that admits nothing. No model runs, the customer's own words are never copied into the reply, and nothing is sent. The bank feed is simulated in the public demo.</p>
       </details>
       <details>
-        <summary>How is PayPilot different from using Claude in Excel on the same data?</summary>
-        <p>Claude in Excel is a general assistant: a person asks, a model reads the workbook and answers or edits. That is useful for one-off analysis, and Anthropic's own documentation says the add-in sends the content it reads to Anthropic, that files from outside sources can carry hidden instructions, and that it should only be used on trusted spreadsheets. PayPilot is a fixed procedure. Which invoice gets which label, and whether chasing stops, is decided by written rules with no model in that step, so the same ledger gives the same answer every run and a customer's email cannot change the decision. The wording step masks names and addresses before it leaves, nothing is sent without a person approving it, and every outbound connection is listed and pinned by a test.</p>
+        <summary>How is Failed Payment Helper different from using Claude in Excel on the same data?</summary>
+        <p>Claude in Excel is a general assistant: a person asks, a model reads the workbook and answers or edits. That is useful for one-off analysis, and Anthropic's own documentation says the add-in sends the content it reads to Anthropic, that files from outside sources can carry hidden instructions, and that it should only be used on trusted spreadsheets. Failed Payment Helper is a fixed procedure. Which invoice gets which label, and whether chasing stops, is decided by written rules with no model in that step, so the same ledger gives the same answer every run and a customer's email cannot change the decision. The wording step masks names and addresses before it leaves, nothing is sent without a person approving it, and every outbound connection is listed and pinned by a test.</p>
       </details>
       <details>
-        <summary>How does PayPilot handle security and customer data?</summary>
+        <summary>How does Failed Payment Helper handle security and customer data?</summary>
         <p>It collects as little as it can. Customer names are replaced with scrambled codes before the rules run, the reply reader and the decision step run no model, and the only text that reaches a model is a wording task with names and addresses masked. Bank, Xero, QuickBooks, Sage and mailbox access is read-only. Nothing is sent without a person approving it, and a request to stop contact outranks every other rule. Hostile input is treated as data: control characters are refused, quoted text is ignored and the customer's words are never copied into a reply. It has not had an external penetration test.</p>
       </details>
       <details>
-        <summary>Does PayPilot stop chasing while a payment is on its way?</summary>
+        <summary>Does Failed Payment Helper stop chasing while a payment is on its way?</summary>
         <p>Yes, where a bank feed shows a credit carrying the invoice number. A pending credit pauses the chase for 3 business days and a booked credit for 5, then the pause ends, so a payment that never arrives is chased again. An amount-only match does not pause anything. Those two periods are starting values, not measured figures, there is no bank holiday calendar, and this has only run on invented bank data.</p>
       </details>
       <details>
-        <summary>Can PayPilot read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?</summary>
-        <p>The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only PayPilot's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use.</p>
+        <summary>Can Failed Payment Helper read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?</summary>
+        <p>The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only Failed Payment Helper's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use.</p>
       </details>
       <details>
         <summary>Is every follow-up dunning email the same as the first?</summary>
         <p>No. The second email is a short reminder and the email sent when the business's own cap is reached says plainly that it is the last one. It only says last when the cap makes that true, so a business that allows five emails does not get a false last reminder at three. Every failure code has its own wording at each step, and a customer name or plan that contains template braces falls back to a safe default instead of showing in the email. The copy is committed and read by a person, and a test grid of 640 synthetic cases checks every code at every step.</p>
       </details>
       <details>
-        <summary>Is PayPilot GDPR and SOC2-ready?</summary>
+        <summary>Is Failed Payment Helper GDPR and SOC2-ready?</summary>
         <p>Yes, with controls evidenced in code: personal data is masked before the model and is not stored in the ledger, scripted and tested jobs export and erase a customer's data end to end, records auto-expire on a configurable retention window, an append-only audit log records every money and auth event, and webhooks and admin routes are authenticated. It is also EU AI Act limited-risk with a configurable AI-assistance disclosure on generated emails. SOC2-ready means the controls are built and evidenced, not that a certification audit has been run.</p>
       </details>
       <details>
-        <summary>Can PayPilot label unpaid invoices that are overdue?</summary>
+        <summary>Can Failed Payment Helper label unpaid invoices that are overdue?</summary>
         <p>Yes, as a separate layer from the card decline table. It reads a CSV export plus a few facts you supply (chases sent, replies received, a dispute flag, a promised-by date) and returns one of five labels or UNKNOWN, with the rule that fired. It is arithmetic and flags only, with no model, and an untracked reply count is UNKNOWN rather than zero. Readers for Xero, QuickBooks Online and Sage invoices exist and have only run on invented data, as has the label layer itself; none has seen a real business's records.</p>
       </details>
       <details>
@@ -569,15 +569,15 @@
         <p>By default no model is called at all: the wording comes from committed, human-reviewed copy that fixed rules fill in. If live drafting is switched on, the only text sent to a model is a wording task with names and addresses masked, and it goes to OpenAI's API. If an OpenAI key is set, a short query built from the failure code and plan name is also sent to OpenAI's embeddings API. No region is configured for either, so there is no EU-only guarantee. The app runs in the London region on Fly.io. A deployment that must keep data in the EU leaves both switches off.</p>
       </details>
       <details>
-        <summary>Can PayPilot read a rent or service charge ledger from a property system?</summary>
+        <summary>Can Failed Payment Helper read a rent or service charge ledger from a property system?</summary>
         <p>It reads a CSV export of the ledger, with the item named as rent or service charge in the draft. UK exports often use day-first dates and amounts such as £1,250.00, so the profile states which date format and amount style the file uses. Nothing is detected, because 02/01/2026 is two different days depending on the system. Negatives, credits and malformed amounts are refused row by row. A tenant who says they cannot pay, reports a repair or is waiting for a benefit payment gets a holding reply and a person decides. No property management system is connected, it has only run on invented exports, and rent arrears rules that depend on jurisdiction and tenancy are not encoded.</p>
       </details>
       <details>
-        <summary>Does PayPilot work with Unit or another ACH processor?</summary>
+        <summary>Does Failed Payment Helper work with Unit or another ACH processor?</summary>
         <p>There is a translation from Unit's published list of return reasons to ACH codes, and an offline tool that replays a saved delivery through the ACH table. A receiver checks Unit's signature, decides each returned payment from that table and records it, and sends and retries nothing. A reason that is missing from the event is held for a person and never guessed; an admin can then supply the code through a token-gated route, which appends the table's decision beside the hold. Unit's support has said in writing that the return code is on the event's reason attribute, but nothing here has seen a live returned-payment event. Any other processor can call the decision API with an invoice id and a failure code.</p>
       </details>
       <details>
-        <summary>Can several clients share one PayPilot deployment?</summary>
+        <summary>Can several clients share one Failed Payment Helper deployment?</summary>
         <p>Yes, or each client can have their own. Separate deployments, each with its own database and keys, give the strongest separation and remain available. One deployment can also serve several clients: every ledger row carries a tenant, every query is scoped to it, each client has its own webhook address and signing secret (stored encrypted and never readable back), access is by per-client tokens with roles, and a suspended client is never mailed. That separation is enforced in the application and checked by tests. A client who needs the strongest separation is given their own deployment. No production run has yet served more than one client.</p>
       </details>
     </div>
@@ -585,7 +585,7 @@
 
   <section class="how" id="hire">
     <h2>Run a pilot</h2>
-    <p class="sub" style="max-width:640px">PayPilot has no paying clients yet, so the way in is a pilot on your own failed payments. It is a working product, offered for a platform fee plus a fee per recovered payment.</p>
+    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet, so the way in is a pilot on your own failed payments. It is a working product, offered for a platform fee plus a fee per recovered payment.</p>
     <div class="cta-row">
       <a class="btn primary" href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a scoping call</a>
       <a class="btn" href="/pricing">See pricing</a>

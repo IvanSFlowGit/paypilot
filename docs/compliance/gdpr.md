@@ -1,19 +1,19 @@
-# PayPilot - GDPR readiness
+# Failed Payment Helper - GDPR readiness
 
 **GDPR-ready is not GDPR-compliant, and this is not legal advice.** This document describes the controls the software has and the evidence for them. It is not a certification, an audit result or a statement that any deployment complies. Compliance is a property of how a controller runs a deployment, and no part of this is a substitute for the controller's own assessment or a solicitor's review.
 
-This document describes what PayPilot processes, where each field lives, why it is kept, and how a data subject's rights are served.
+This document describes what Failed Payment Helper processes, where each field lives, why it is kept, and how a data subject's rights are served.
 It is written to be honest about the running system, not aspirational.
 Where a control is not yet fully evidenced, it is called out plainly in the open-items section rather than glossed over.
 
-PayPilot is deployed either as one instance per client (single-tenant, the default) or as several tenants on one deployment (`docs/multi-tenancy.md`, not yet run in production for more than one client).
+Failed Payment Helper is deployed either as one instance per client (single-tenant, the default) or as several tenants on one deployment (`docs/multi-tenancy.md`, not yet run in production for more than one client).
 Streamflow Solutions operates the software as a **processor** on behalf of the client, who is the **controller** of the customer data.
 The lawful basis for the processing is the client's **legitimate interest** in recovering its own failed payments and the **performance of the client's contract** with its customer.
-PayPilot does not seek fresh consent from the client's customers, and does not run a consent flow, because it acts on the client's existing customer relationship (see `docs/legal/dpa-template.md`).
+Failed Payment Helper does not seek fresh consent from the client's customers, and does not run a consent flow, because it acts on the client's existing customer relationship (see `docs/legal/dpa-template.md`).
 
-## 1. What PayPilot processes
+## 1. What Failed Payment Helper processes
 
-PayPilot recovers failed subscription payments.
+Failed Payment Helper recovers failed subscription payments.
 To do that it receives Stripe webhook events for a client's own Stripe account, drafts a dunning email, and records whether the invoice was later recovered.
 
 The data it touches falls into three groups.
@@ -22,7 +22,7 @@ The data it touches falls into three groups.
 - **Pseudonymous identifiers** that tie an invoice to a person via the client's Stripe account: a local customer id, the Stripe customer id, and the subscription id.
 - **Direct identifiers** used only to draft and send one email: the customer's name and email address, and an operator-supplied `plan` label.
 
-PayPilot never collects or stores card data.
+Failed Payment Helper never collects or stores card data.
 The only payment surface is a Stripe-hosted page (a billing portal session or the invoice's `hosted_invoice_url`), and any card-shaped digit run that appears in free text is masked before it can reach the model (`app/pii.py`, `scrub_freeform`).
 
 ## 2. Data map
@@ -108,8 +108,8 @@ This is the canon rule "guard what you extract" applied to prompt inputs.
 
 ## 4. Data-subject rights procedures
 
-The client (controller) receives access, portability, and erasure requests from its customers and forwards them to the PayPilot operator, or runs the scripts itself.
-PayPilot keys every record on `customer_id`, `stripe_customer_id`, and `invoice_id`, so a request resolves to a definite set of rows.
+The client (controller) receives access, portability, and erasure requests from its customers and forwards them to the Failed Payment Helper operator, or runs the scripts itself.
+Failed Payment Helper keys every record on `customer_id`, `stripe_customer_id`, and `invoice_id`, so a request resolves to a definite set of rows.
 
 Note on status: the three scripts below are implemented and covered by tests.
 The suite proves that erasure removes every ledger row (a subsequent read finds nothing) and that the purge expires terminal records after the configured window.
@@ -120,7 +120,7 @@ Command: `scripts/gdpr_export.py`
 
 - Input: a `customer_id`, `stripe_customer_id`, or email.
 - Output: a machine-readable export (JSON) of every ledger row that concerns that data subject, drawn from `failures`, `messages`, `events`, and `transitions`.
-- Because name and email are not persisted, the export reflects what PayPilot actually holds: billing metadata and pseudonymous identifiers, not a stored copy of the person's name or address.
+- Because name and email are not persisted, the export reflects what Failed Payment Helper actually holds: billing metadata and pseudonymous identifiers, not a stored copy of the person's name or address.
 
 ### 4.2 Right to erasure
 
@@ -149,7 +149,7 @@ Command: `scripts/retention_purge.py`, run on a schedule.
 ## 6. Lawful basis and documents
 
 - Lawful basis: legitimate interest (the client recovering its own revenue) and performance of the client's contract with its customer.
-- No fresh consent is collected; PayPilot acts on the client's existing customer relationship.
+- No fresh consent is collected; Failed Payment Helper acts on the client's existing customer relationship.
 - Client-facing documents live in `docs/legal/`: a privacy notice template and a Data Processing Agreement template that positions Streamflow as processor and the client as controller.
 
 ## 7. Open items (see also the SOC2-readiness gaps list)

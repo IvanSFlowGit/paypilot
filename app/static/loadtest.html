@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PayPilot - I load tested my own agent, and two of my instruments were wrong before the system was</title>
-<meta name="description" content="A concurrency ladder against PayPilot's webhook ingest path. Throughput peaked at 414 requests per second at 4 concurrent and fell to 140 at 64. Moving the database to memory changed nothing at the collapse point. The audit trail held throughout. Measured 8 August 2026, with the commands beside every number." />
+<title>Failed Payment Helper - I load tested my own agent, and two of my instruments were wrong before the system was</title>
+<meta name="description" content="A concurrency ladder against Failed Payment Helper's webhook ingest path. Throughput peaked at 414 requests per second at 4 concurrent and fell to 140 at 64. Moving the database to memory changed nothing at the collapse point. The audit trail held throughout. Measured 8 August 2026, with the commands beside every number." />
 <link rel="canonical" href="https://paypilot.fly.dev/loadtest" />
 <meta name="robots" content="index,follow" />
 <meta name="theme-color" content="#ffffff" />
@@ -53,7 +53,7 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="logo" href="/" style="color:var(--ink)"><span class="mark">P</span> PayPilot</a>
+    <a class="logo" href="/" style="color:var(--ink)"><span class="mark">F</span> Failed Payment Helper</a>
     <nav>
       <a href="/">Demo</a>
       <a href="/pricing">Pricing</a>
@@ -64,12 +64,12 @@
 
   <span class="note">Measured 8 August 2026</span>
   <h1>I load tested my own agent, and <span class="grad">two of my instruments were wrong</span> before the system was</h1>
-  <p class="lede">A concurrency ladder against PayPilot's webhook ingest path. Every number below carries the command that produced it.</p>
+  <p class="lede">A concurrency ladder against Failed Payment Helper's webhook ingest path. Every number below carries the command that produced it.</p>
 
   <h2>Why</h2>
-  <p>I had never load tested PayPilot. That meant that if anyone asked me where it breaks, the honest answer was that I would be guessing, and a guessed bottleneck sounds exactly like an expert one right up until someone measures it.</p>
+  <p>I had never load tested Failed Payment Helper. That meant that if anyone asked me where it breaks, the honest answer was that I would be guessing, and a guessed bottleneck sounds exactly like an expert one right up until someone measures it.</p>
   <p>So this is two experiments, not one. The first is the ordinary question: how far does it go and where does it fall over. The second is the one I actually built the harness for.</p>
-  <p><strong>Does the audit trail survive the load.</strong> PayPilot's whole design claim is that deterministic rules decide anything touching money, the model only drafts language, and every run records which rule fired and on what input. That claim is easy to hold at one request a second. A system that stays fast while silently losing its record has failed in the way that costs you an argument with an auditor rather than an argument with a user, and nothing in a normal load test would notice.</p>
+  <p><strong>Does the audit trail survive the load.</strong> Failed Payment Helper's whole design claim is that deterministic rules decide anything touching money, the model only drafts language, and every run records which rule fired and on what input. That claim is easy to hold at one request a second. A system that stays fast while silently losing its record has failed in the way that costs you an argument with an auditor rather than an argument with a user, and nothing in a normal load test would notice.</p>
 
   <h2>The curve</h2>
   <p>Single uvicorn worker, SQLite in WAL mode on disk, 200 requests per step.</p>
@@ -177,7 +177,7 @@
     <p style="margin-top:0"><strong>What I have not proved.</strong> The obvious candidate is SQLite itself: WAL permits concurrent readers and exactly one writer per database file, so four processes writing still queue at the file. I have not established that, so I am not claiming it. The experiment supports something stronger than a guess and weaker than a diagnosis: the ceiling is not disk, it is only partly per-process, and the write path is serialised somewhere that survives process separation.</p>
   </div>
 
-  <p>The honest conclusion is architectural rather than a tuning knob. If this needed to go past roughly 500 requests a second on the write path, the answer is a store that supports concurrent writers, not more workers. For what PayPilot is, a dunning agent reacting to payment failure webhooks, 400 to 500 per second is several orders of magnitude more than the problem requires, which is why nobody had hit it.</p>
+  <p>The honest conclusion is architectural rather than a tuning knob. If this needed to go past roughly 500 requests a second on the write path, the answer is a store that supports concurrent writers, not more workers. For what Failed Payment Helper is, a dunning agent reacting to payment failure webhooks, 400 to 500 per second is several orders of magnitude more than the problem requires, which is why nobody had hit it.</p>
 
   <h2>The part I built this for</h2>
   <p>At every concurrency step, on one worker and on four, with p99 over a second:</p>
@@ -212,7 +212,7 @@ STRIPE_WEBHOOK_SECRET="loadtest-secret" PAYPILOT_DB_PATH=data/loadtest.db \
   --url http://127.0.0.1:8077/webhooks/stripe \
   --ladder 1,2,4,8,16,32,64 --requests 200 --settle 1</code></pre>
   <p>Every outbound credential is blanked rather than reasoned about. The app loads a dotenv file on import and that file holds a real model key, live tracing keys, and mail and payment credentials. Starting it naively would have put paid model calls in a load loop and shipped fourteen hundred traces to a real project. Setting each to an empty string works because the loader does not override a variable already present in the environment, which I verified by running it rather than by trusting the documentation. The app then reports <code>{"mock": true, "model": "mock"}</code> on its config endpoint, which is the system saying the model is off rather than me saying it.</p>
-  <p><strong>What this deliberately does not measure.</strong> With no API key the drafting node takes the template path, so these numbers are PayPilot's own machinery and say nothing about a model provider's latency. That is the point. A real key puts a network call in the hot loop that dominates everything and hides what I am looking for.</p>
+  <p><strong>What this deliberately does not measure.</strong> With no API key the drafting node takes the template path, so these numbers are Failed Payment Helper's own machinery and say nothing about a model provider's latency. That is the point. A real key puts a network call in the hot loop that dominates everything and hides what I am looking for.</p>
 
   <h2>Limits</h2>
   <ul>
@@ -223,10 +223,10 @@ STRIPE_WEBHOOK_SECRET="loadtest-secret" PAYPILOT_DB_PATH=data/loadtest.db \
     <li>I have not proved the remaining serialisation point is SQLite's writer lock. It is consistent with the evidence and it is not established.</li>
   </ul>
 
-  <p class="meta">The driver and its tests live in the PayPilot repository. Each integrity probe has a test proving it can fail, because a check that has only ever returned zero has not been tested, only run.</p>
+  <p class="meta">The driver and its tests live in the Failed Payment Helper repository. Each integrity probe has a test proving it can fail, because a check that has only ever returned zero has not been tested, only run.</p>
 
   <footer>
-    PayPilot is a portfolio project by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>,
+    Failed Payment Helper is a portfolio project by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>,
     offered as a product through <a href="https://streamflow.solutions" target="_blank" rel="noopener">Streamflow Solutions</a>.
     See the <a href="/terms">Terms &amp; Conditions</a>. Questions?
     <a href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a call</a>.

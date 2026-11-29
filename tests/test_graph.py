@@ -416,7 +416,7 @@ def test_llms_txt_served():
     client = TestClient(api_module.app)
     r = client.get("/llms.txt")
     assert r.status_code == 200
-    assert "PayPilot" in r.text
+    assert "Failed Payment Helper" in r.text
 
 
 def test_pricing_page_served():

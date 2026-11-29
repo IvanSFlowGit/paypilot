@@ -1,10 +1,10 @@
-# PayPilot - SOC2-readiness
+# Failed Payment Helper - SOC2-readiness
 
-PayPilot is **SOC2-ready**, not SOC2 certified.
+Failed Payment Helper is **SOC2-ready**, not SOC2 certified.
 The distinction is deliberate and it is the honest posture: the controls a SOC2 examiner looks for exist in the architecture and are evidenced in code, and formal certification is a paperwork exercise run when a signed deal requires it.
 Nothing in this document should be read as a claim of certification or of a completed audit.
 
-This document maps each Trust Services Criterion that matters to PayPilot to the real mechanism that implements it, cites the file, and then states plainly what is not yet true.
+This document maps each Trust Services Criterion that matters to Failed Payment Helper to the real mechanism that implements it, cites the file, and then states plainly what is not yet true.
 The gaps list at the end is the part a reviewer, and the owner, should read first.
 
 ## Control-by-control

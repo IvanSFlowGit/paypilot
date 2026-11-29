@@ -1,8 +1,8 @@
-# PayPilot onboarding
+# Failed Payment Helper onboarding
 
 For a client engineer. Should take under 30 minutes.
 
-PayPilot runs as **your own single-tenant deployment** (the default; hosting several clients in one deployment is described in `docs/multi-tenancy.md` and is not what this guide sets up). Your Stripe keys live in
+Failed Payment Helper runs as **your own single-tenant deployment** (the default; hosting several clients in one deployment is described in `docs/multi-tenancy.md` and is not what this guide sets up). Your Stripe keys live in
 your environment and are never shared with us, never sent anywhere else, and
 never appear in code. There is no multi-tenant control plane and no account of
 ours that can read your data.
@@ -24,7 +24,7 @@ Grant exactly these, and nothing else:
 | Invoices | Read | Optional today: invoice data arrives in the webhook payload |
 | Customers | Read | Optional today: the webhook carries the name and email too |
 
-Everything else stays **None**. PayPilot never creates charges, never issues
+Everything else stays **None**. Failed Payment Helper never creates charges, never issues
 refunds, never modifies a subscription, and never touches card data.
 
 Being precise, because an over-granted key is a real cost to you: at runtime the
@@ -48,7 +48,7 @@ Copy the key (`rk_live_...`). You will paste it once, in step 2.
 ## 2. Deploy
 
 ```bash
-git clone <your PayPilot repo> && cd paypilot
+git clone <your Failed Payment Helper repo> && cd paypilot
 cp .env.example .env
 ```
 
@@ -93,14 +93,14 @@ Stripe Dashboard > Developers > Webhooks > **Add endpoint**.
   - `invoice.payment_succeeded` - closes it as recovered
   - `customer.subscription.deleted` - closes it as churn
 
-Miss `invoice.payment_failed` and PayPilot never learns an invoice failed, so
+Miss `invoice.payment_failed` and Failed Payment Helper never learns an invoice failed, so
 every closing event arrives for an invoice it has no record of. Miss the closing
 events and every recovery looks like a permanent failure.
 
 Copy the endpoint's **signing secret** (`whsec_...`) into `.env` as
 `STRIPE_WEBHOOK_SECRET`, then redeploy.
 
-**Until that secret is set, PayPilot rejects every webhook with a 400.** That is
+**Until that secret is set, Failed Payment Helper rejects every webhook with a 400.** That is
 the default and it is deliberate: an unsigned endpoint that writes to a revenue
 ledger lets anyone forge a recovery, choose the amount, and pick who gets
 emailed. There is an escape hatch for a public demo,
@@ -120,7 +120,7 @@ PAYPILOT_BUSINESS_NAME=The Acme Team   # signs every dunning email
 The From domain must be **verified in Resend**, or messages will not deliver.
 
 `PAYPILOT_BUSINESS_NAME` is **your** business, not ours. It signs every email.
-PayPilot is the tool; the recipient is your customer and has never heard of
+Failed Payment Helper is the tool; the recipient is your customer and has never heard of
 us, so an email signed by the vendor reads as phishing. Left unset it falls
 back to a neutral "The billing team".
 
@@ -186,7 +186,7 @@ see the shape.
 
 Some failed invoices recover on their own. Stripe retries them, and customers
 fix their cards unprompted. Without a control group, every one of those counts
-as PayPilot's win and the recovery number is unfalsifiable.
+as Failed Payment Helper's win and the recovery number is unfalsifiable.
 
 ```bash
 PAYPILOT_HOLDOUT_PCT=10
@@ -204,7 +204,7 @@ rather recover everything you can.
 
 ---
 
-## What PayPilot will never do
+## What Failed Payment Helper will never do
 
 - Collect or store card details. The only payment surface is a Stripe-hosted
   page.
@@ -213,7 +213,7 @@ rather recover everything you can.
 - Include any link in an email except your Stripe portal URL, your invoice
   URL, or the `PAYPILOT_UPDATE_URL` you configure as the fallback for when
   neither can be minted. Copy that fails that check is not sent at all.
-  **Set `PAYPILOT_UPDATE_URL`** - unset, it points at the PayPilot demo
+  **Set `PAYPILOT_UPDATE_URL`** - unset, it points at the Failed Payment Helper demo
   domain rather than yours.
 - Put customer names, emails, or secrets into logs.
 

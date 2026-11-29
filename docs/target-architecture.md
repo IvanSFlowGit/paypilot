@@ -1,4 +1,4 @@
-# PayPilot: target architecture
+# Failed Payment Helper: target architecture
 
 Read date for every measurement below: 2026-10-16, on this repository at the
 commit that added this file. Every number here was produced by running the
@@ -107,7 +107,7 @@ Measured, each figure asserted by the paired test:
 ## 3. Future state
 
 ```
-   Merchant systems                 PayPilot                        Rails
+   Merchant systems                 Failed Payment Helper                        Rails
    ----------------                 --------                        -----
    Stripe      ---\            +------------------+
    Recharge     ---+---------> | adapters/        |

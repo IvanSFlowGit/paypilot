@@ -367,7 +367,7 @@ def render_html(report: dict, *, sample: bool = False) -> str:
 </style></head><body>
 <div class="wrap">
   <header class="top">
-    <a class="brand" href="/"><span class="mark">P</span><b>PayPilot</b></a>
+    <a class="brand" href="/"><span class="mark">F</span><b>PayPilot</b></a>
     <a class="back" href="/">&#8592; Back to PayPilot</a>
   </header>
 
