@@ -407,7 +407,7 @@ def test_sitemap_xml_served():
     client = TestClient(api_module.app)
     r = client.get("/sitemap.xml")
     assert r.status_code == 200
-    assert "paypilot.fly.dev" in r.text
+    assert "failedpaymenthelper.com" in r.text
     assert "xml" in r.headers["content-type"]
 
 

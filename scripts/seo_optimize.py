@@ -17,7 +17,7 @@ import urllib.request
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
-HOST = "paypilot.fly.dev"
+HOST = "failedpaymenthelper.com"
 KEY = "9bb79b93b9818189cfe6fe608bea1bca"
 
 

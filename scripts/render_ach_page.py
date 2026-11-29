@@ -27,7 +27,7 @@ from app import ach_return_map as table  # noqa: E402
 
 OUT = ROOT / "app" / "static" / "ach-returns.html"
 DOC = ROOT / "docs" / "ach-return-decisions.md"
-URL = "https://paypilot.fly.dev/ach-returns"
+URL = "https://failedpaymenthelper.com/ach-returns"
 REPO = "https://github.com/IvanSFlowGit/paypilot"
 
 STYLE = (
@@ -243,7 +243,7 @@ def render_doc() -> str:
         "has to change before this debit can exist again. Nothing, the account details, "
         "their instruction, our own entry, or nothing ever will.",
         "",
-        "Published at <https://paypilot.fly.dev/ach-returns> and callable by an agent "
+        "Published at <https://failedpaymenthelper.com/ach-returns> and callable by an agent "
         "over MCP (`app/mcp_server.py`).",
         "",
         "| Row | Goes again | What has to change first | A person acts first | Codes |",

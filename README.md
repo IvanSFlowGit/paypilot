@@ -2,7 +2,7 @@
 
 **Failed payment recovery with fixed rules and human approval: each decision comes from a fixed rules table, is recorded with the rule that applied, and is sent only after a person approves it.**
 
-**[Live demo -> paypilot.fly.dev](https://paypilot.fly.dev/)** - try it in the browser, no setup or API key required.
+**[Live demo -> failedpaymenthelper.com](https://failedpaymenthelper.com/)** - try it in the browser, no setup or API key required.
 
 [![CI](https://github.com/IvanSFlowGit/paypilot/actions/workflows/ci.yml/badge.svg)](https://github.com/IvanSFlowGit/paypilot/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](tests/)
@@ -175,7 +175,7 @@ curl -s http://localhost:8000/payment-failed \
 ```
 
 `GET /health` returns `{"status": "ok"}` for liveness checks. The full response
-schema (typed with pydantic) is browsable at [`/docs`](https://paypilot.fly.dev/docs).
+schema (typed with pydantic) is browsable at [`/docs`](https://failedpaymenthelper.com/docs).
 
 The endpoint is rate limited per client IP, and the response payload is a typed
 `RecoveryResponse` (`diagnosis`, `risk`, `strategy`, `schedule`, `message`,
@@ -238,7 +238,7 @@ no body, no headers, no query string, no full address, and rows are deleted afte
 Pass `?exclude=<your prefixes>` to remove your own traffic.
 
 For discovery, the app also serves `/robots.txt`, `/sitemap.xml`, and an
-[`/llms.txt`](https://paypilot.fly.dev/llms.txt) summary for AI answer engines,
+[`/llms.txt`](https://failedpaymenthelper.com/llms.txt) summary for AI answer engines,
 and the landing page ships `SoftwareApplication` + `FAQPage` JSON-LD.
 
 ---
@@ -284,7 +284,7 @@ restarts and reproducible from invoice ids alone. It defaults to **0 percent**:
 withholding dunning from paying customers is a decision, not a default.
 
 A public sample of the dashboard, on a fixed cohort and labelled as sample
-data, is at [/report/sample](https://paypilot.fly.dev/report/sample). The real
+data, is at [/report/sample](https://failedpaymenthelper.com/report/sample). The real
 one is admin-gated: it holds revenue data and reveals which invoices were
 withheld from dunning.
 
@@ -396,7 +396,7 @@ set, and that is the part a team cannot download.
 | 4 | corrected only | our own entry | no | `R11` |
 | 5 | no | nothing will | yes | `R05`, `R07`, `R10`, `R14`, `R15`, `R16`, `R29` |
 
-It is **published** at [paypilot.fly.dev/ach-returns](https://paypilot.fly.dev/ach-returns)
+It is **published** at [failedpaymenthelper.com/ach-returns](https://failedpaymenthelper.com/ach-returns)
 and readable in the repository at
 [`docs/ach-return-decisions.md`](docs/ach-return-decisions.md). Both are generated
 from `app/ach_return_map.py` by `scripts/render_ach_page.py`, so neither holds the
@@ -639,7 +639,7 @@ onto this route and the distinction is checkable: the webhook path enters at
 `handle_decision_request`, and what they share is `STRATEGY_RULES`, defined
 once in [`app/decision.py`](app/decision.py) and imported by
 [`app/nodes.py`](app/nodes.py). Both routes are in
-the OpenAPI document at [`/docs`](https://paypilot.fly.dev/docs): a contract
+the OpenAPI document at [`/docs`](https://failedpaymenthelper.com/docs): a contract
 nobody can find is not published.
 
 **One client cannot read another's decisions.** The audit row carries a

@@ -68,7 +68,7 @@ def test_the_page_is_served_and_public():
 
 def test_the_page_is_in_the_sitemap():
     sitemap = (Path(__file__).resolve().parents[1] / "app" / "static" / "sitemap.xml").read_text(encoding="utf-8")
-    assert "https://paypilot.fly.dev/refusals-sample" in sitemap
+    assert "https://failedpaymenthelper.com/refusals-sample" in sitemap
 
 
 def test_a_gate_that_stops_refusing_makes_the_renderer_refuse_to_render(monkeypatch):
