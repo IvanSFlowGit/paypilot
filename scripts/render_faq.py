@@ -119,7 +119,7 @@ FAQ: tuple[dict[str, str], ...] = (
             "and the answer says it fell through rather than matched. R11 is the row worth "
             "the table: it arrives in the unauthorized family and is still correctable, so "
             "it is the one code where the family and the decision disagree. Published at "
-            "https://paypilot.fly.dev/ach-returns and generated from app/ach_return_map.py."
+            "https://failedpaymenthelper.com/ach-returns and generated from app/ach_return_map.py."
         ),
     },
     {

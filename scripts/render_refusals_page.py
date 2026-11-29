@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 OUT = ROOT / "app" / "static" / "refusals-sample.html"
-URL = "https://paypilot.fly.dev/refusals-sample"
+URL = "https://failedpaymenthelper.com/refusals-sample"
 REPO = "https://github.com/IvanSFlowGit/paypilot"
 
 
