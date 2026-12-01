@@ -30,7 +30,7 @@ header.top { padding: 18px 0; border-bottom: 1px solid var(--line); }
   width: 22px; height: 22px; border-radius: 2px; background: var(--brand); color: #fff;
   font-size: 13px; font-weight: 700;
 }
-.top nav { gap: 20px; }
+.top nav { gap: 8px 22px; flex: 0 0 100%; justify-content: flex-start; }
 .top nav a, .top nav a.nav-dash, .top nav a.nav-hire {
   border: 0; background: none; padding: 0; border-radius: 0;
   color: var(--muted); font-weight: 400; font-size: 14px; text-decoration: none;
@@ -125,7 +125,9 @@ table.kv td { color: var(--ink); }
 .faq summary { font-size: 18px; font-weight: 700; }
 .faq p { color: var(--ink); font-size: 15px; }
 
-footer { border-top: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); gap: 10px 24px; }
+footer .licence { flex: 0 0 100%; margin: 0; }
+@media (max-width: 640px) { footer { flex-direction: column; } }
 code.inline { border-radius: 2px; background: var(--panel-2); }
 
 [hidden] { display: none !important; }
