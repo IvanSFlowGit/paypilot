@@ -22,7 +22,11 @@ body {
 }
 a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
 a:hover { color: #000; }
-.wrap { max-width: 960px; }
+.wrap { max-width: 1200px; }
+#hire { text-align: center; }
+#hire .sub { margin-left: auto; margin-right: auto; }
+#hire .cta-row { justify-content: center; }
+#hire .cta-row + .sub { margin-top: 18px; }
 
 header.top { padding: 18px 0; border-bottom: 1px solid var(--line); }
 .logo { font-size: 17px; font-weight: 700; letter-spacing: 0; white-space: nowrap; flex: 0 0 auto; }
