@@ -53,7 +53,7 @@ def _e(text: str) -> str:
     return html.escape(text, quote=False)
 
 
-def render() -> str:
+def _render_raw() -> str:
     result = _walk.collect()
     if result["missing"] or result["unexpected"] or result["unclassified"]:
         raise SystemExit(
@@ -182,6 +182,13 @@ def render() -> str:
 </body>
 </html>
 """
+
+
+def render() -> str:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from page_meta import add_meta  # noqa: E402
+
+    return add_meta(_render_raw(), "TechArticle")
 
 
 def main() -> int:

@@ -9,6 +9,7 @@ nothing serves is a file.
 from __future__ import annotations
 
 import importlib.util
+import re
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,8 @@ def test_the_page_carries_no_comment_a_visitor_could_read():
 
 def test_the_page_carries_no_real_looking_identifier():
     page = mod.OUT.read_text(encoding="utf-8")
+    # JSON-LD keys such as @context are schema vocabulary, not an identifier.
+    page = re.sub(r'<script type="application/ld\+json">.*?</script>', "", page, flags=re.S)
     assert "@" not in page
     assert "re_" not in page.replace("require", "").replace("record", "")
     assert page.count("SYN-") >= 4
