@@ -26,7 +26,6 @@ def head_block(page: str, kind: str) -> str:
     title = _grab(page, r"<title>([^<]*)</title>")
     desc = _grab(page, r'<meta name="description" content="([^"]*)"')
     url = _grab(page, r'<link rel="canonical" href="([^"]*)"')
-    name = url.replace(SITE, "").strip("/") or "home"
     data = {
         "@context": "https://schema.org",
         "@type": kind,
@@ -60,7 +59,6 @@ def head_block(page: str, kind: str) -> str:
         f'<script type="application/ld+json">\n{json.dumps(d, indent=2, ensure_ascii=False)}\n</script>\n'
         for d in (data, crumbs)
     )
-    _ = name
     return og + ld
 
 
@@ -73,5 +71,5 @@ def add_meta(page: str, kind: str) -> str:
         raise ValueError("page_meta: robots marker missing")
     block = head_block(page, kind)
     if 'property="og:title"' in page:
-        block = "".join(l + "\n" for l in block.splitlines() if "og:" not in l and "twitter:" not in l)
+        block = "".join(ln + "\n" for ln in block.splitlines() if "og:" not in ln and "twitter:" not in ln)
     return page.replace(marker, marker + block, 1)
