@@ -78,7 +78,7 @@ NON_EGRESS_HOSTS = {
     "bank.invalid",  # test doubles, reserved TLD
     "cdn.jsdelivr.net",
     "fastapi.tiangolo.com",  # the docs page's own assets
-    "paypilot.fly.dev",  # the demo's public link
+    "failedpaymenthelper.com",  # the demo's public link and the redirect target, never contacted
     "www.googleapis.com",  # the gmail.readonly OAuth scope identifier, never contacted
 }
 #: Reached through an SDK or a per-tenant setting, so the host is not a constant here.

@@ -42,7 +42,7 @@ from datetime import UTC
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -694,6 +694,27 @@ def _inbound_gate(request: Request):
     return None
 
 
+_LEGACY_HOST = "paypilot.fly.dev"
+_CANONICAL_ORIGIN = "https://failedpaymenthelper.com"
+#: Only public pages are redirected. Webhooks, /health, /billing/update and the
+#: decision API stay answering on the old host, because links already sent to
+#: customers and processors point there and a redirect would break a POST.
+_LEGACY_REDIRECT_PATHS = frozenset(
+    {"/", "/pricing", "/terms", "/loadtest", "/ach-returns", "/refusals-sample",
+     "/llms.txt", "/sitemap.xml", "/robots.txt"}
+)
+
+
+def _legacy_host_redirect(request: Request):
+    """301 a GET or HEAD for a public page on the old PayPilot host to the new domain."""
+    if request.method not in ("GET", "HEAD"):
+        return None
+    host = request.headers.get("host", "").split(":")[0].lower()
+    if host != _LEGACY_HOST or request.url.path not in _LEGACY_REDIRECT_PATHS:
+        return None
+    return RedirectResponse(_CANONICAL_ORIGIN + request.url.path, status_code=301)
+
+
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     """Security headers, request id, timing, structured access log, and metrics.
@@ -702,6 +723,9 @@ async def add_security_headers(request: Request, call_next):
     every other path gets the strict same-origin policy. Each request gets an
     X-Request-ID, an X-Process-Time, a JSON access-log line, and a metrics tick.
     """
+    moved = _legacy_host_redirect(request)
+    if moved is not None:
+        return moved
     request_id = uuid.uuid4().hex[:12]
     start = time.monotonic()
     if request.url.path == "/inbound/read" and request.method == "POST":

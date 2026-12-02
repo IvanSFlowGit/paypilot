@@ -112,11 +112,11 @@ jobs:
         run: |
           set -euo pipefail
           for i in 1 2 3 4 5 6; do
-            live=$(curl -fsS "https://paypilot.fly.dev/health?cb=$RANDOM" \
+            live=$(curl -fsS "https://failedpaymenthelper.com/health?cb=$RANDOM" \
               | python3 -c 'import json,sys; print(json.load(sys.stdin).get("commit",""))') || live=""
             echo "attempt $i: serving '$live', expected '$GITHUB_SHA'"
             [ "$live" = "$GITHUB_SHA" ] && exit 0
             sleep 10
           done
-          echo "FAIL: paypilot.fly.dev is not serving $GITHUB_SHA" >&2
+          echo "FAIL: failedpaymenthelper.com is not serving $GITHUB_SHA" >&2
           exit 1

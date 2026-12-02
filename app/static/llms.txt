@@ -2,7 +2,11 @@
 
 > Failed payment recovery with fixed rules and human approval. For a failed subscription payment, a fixed rules table decides what happens next, a language model only writes the wording, every decision stores the rule that applied, and nothing is sent until a person approves it. When a recurring charge fails, Failed Payment Helper turns the `invoice.payment_failed` event into a diagnosis, a retry strategy, a schedule and a drafted dunning email in a single API call.
 
-Failed Payment Helper is a project by Ivan Skachek with no paying clients yet. It is built as a seven-node LangGraph state machine with retrieval-augmented generation (RAG) over a dunning playbook, exposed through a FastAPI endpoint. The full test and evaluation suite runs offline with no API key and no network, including adversarial prompt-injection and PII-masking cases.
+Failed Payment Helper was called PayPilot until November 2026; the product, the code and the rules are unchanged, and `paypilot.fly.dev` redirects here.
+
+It is for a business whose recurring card payments fail and that wants the next step decided by written rules rather than a model, with a person approving every message before it leaves. It also publishes a free decision table for returned ACH debits at https://failedpaymenthelper.com/ach-returns, which an AI agent can query over MCP.
+
+It is a project by Ivan Skachek with no paying clients yet, built as a seven-node LangGraph state machine with retrieval-augmented generation (RAG) over a dunning playbook, exposed through a FastAPI endpoint. The full test and evaluation suite runs offline with no API key and no network, including adversarial prompt-injection and PII-masking cases.
 
 ## How it works
 
@@ -34,7 +38,7 @@ Failed Payment Helper is a project by Ivan Skachek with no paying clients yet. I
 - Optional: one deployment serving several clients, with per-client secrets, role-based access and per-client webhook addresses. It has not carried production traffic for more than one client.
 - Optional Postgres backend with database row-level security, and a mode that gives each client its own database login. Its isolation checks pass on a real PostgreSQL 15 test cluster. Not yet run on managed Postgres or other versions.
 - Status: a portfolio project with no paying clients; GDPR-ready and SOC2-ready in the sense of controls built and evidenced, not certified or audited.
-- Last updated: 2026-10-28.
+- Last updated: 2026-12-02.
 
 ## Key facts
 

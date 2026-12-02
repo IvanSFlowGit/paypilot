@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 # resolve at all, so a fallback email would have carried a dead link to a real
 # customer - the failure mode is silent, because the guard only checks that a
 # URL is allowed, not that it exists.
-DEFAULT_UPDATE_URL = "https://paypilot.fly.dev/billing/update"
+DEFAULT_UPDATE_URL = "https://failedpaymenthelper.com/billing/update"
 
 # The platform default. The tenant's own value is read at call time through
 # payment_update_url(), never copied here at import: an import-time read of a
