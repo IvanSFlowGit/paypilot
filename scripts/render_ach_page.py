@@ -99,7 +99,7 @@ def _rows_html() -> str:
     return "\n".join(out)
 
 
-def render() -> str:
+def _render_raw() -> str:
     listed = len(table.CODES)
     rows = len(table.list_decisions())
     family = ", ".join(f"<code>{c}</code>" for c in table.FAMILY_STATED)
@@ -222,6 +222,13 @@ python -m app.mcp_server</code></pre>
 </body>
 </html>
 """
+
+
+def render() -> str:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from page_meta import add_meta  # noqa: E402
+
+    return add_meta(_render_raw(), "TechArticle")
 
 
 def render_doc() -> str:

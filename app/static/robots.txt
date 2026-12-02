@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-# AI answer engines are welcome; see /llms.txt for a structured summary.
+# AI answer engines are welcome; see /llms.txt for a structured summary and /llms-full.txt for the full ACH decision table.
 Sitemap: https://failedpaymenthelper.com/sitemap.xml

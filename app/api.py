@@ -701,7 +701,7 @@ _CANONICAL_ORIGIN = "https://failedpaymenthelper.com"
 #: customers and processors point there and a redirect would break a POST.
 _LEGACY_REDIRECT_PATHS = frozenset(
     {"/", "/pricing", "/terms", "/loadtest", "/ach-returns", "/refusals-sample",
-     "/llms.txt", "/sitemap.xml", "/robots.txt"}
+     "/llms.txt", "/llms-full.txt", "/sitemap.xml", "/robots.txt"}
 )
 
 
@@ -987,6 +987,12 @@ def robots() -> FileResponse:
 def sitemap() -> FileResponse:
     """XML sitemap for search engines."""
     return FileResponse(_STATIC_DIR / "sitemap.xml", media_type="application/xml")
+
+
+@app.get("/llms-full.txt", include_in_schema=False)
+def llms_full() -> FileResponse:
+    """llms.txt plus the full ACH decision table, for engines that read the long form."""
+    return FileResponse(_STATIC_DIR / "llms-full.txt", media_type="text/plain")
 
 
 @app.get("/llms.txt", include_in_schema=False)
