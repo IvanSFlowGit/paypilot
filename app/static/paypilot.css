@@ -35,7 +35,7 @@ header.top { padding: 18px 0; border-bottom: 1px solid var(--line); }
   font-size: 13px; font-weight: 700;
 }
 .top nav { gap: 8px 22px; }
-.top nav:has(> a:nth-child(6)) { flex: 0 0 100%; justify-content: flex-start; }
+.top nav:has(> a:nth-child(6)) { flex: 0 0 100%; justify-content: center; }
 .top nav a, .top nav a.nav-dash, .top nav a.nav-hire {
   border: 0; background: none; padding: 0; border-radius: 0;
   color: var(--muted); font-weight: 400; font-size: 14px; text-decoration: none;
