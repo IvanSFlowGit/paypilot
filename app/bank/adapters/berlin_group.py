@@ -18,7 +18,7 @@ Quoted with the document's own line wrap inside ExternalReturnReason1Code
 and its own spelling of conformation. ISO 20022 ExternalReturnReason1Code is
 the same code set app/data/sepa_return_codes.csv is built from, so where the
 field arrives the existing SEPA table decides it with nothing new needed.
-Hash, byte count and controls: docs/claims.md row 12.
+Hash, byte count and controls: the claims register (kept private) row 12.
 
 THREE CONSEQUENCES, EACH BUILT RATHER THAN NOTED.
 

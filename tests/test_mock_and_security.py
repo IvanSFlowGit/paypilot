@@ -393,7 +393,7 @@ def test_demo_script_never_prints_an_absolute_path():
 # regex per surface and compared each claimed number to the collected total. It
 # was green while README, the landing page and llms.txt all published 731,
 # which the retired-numbers register retires by name, and while
-# docs/compliance/controls-inventory.md published 720, a third number the guard
+# a compliance document published 720, a third number the guard
 # did not cover at all. A guard that compares a claim to the suite cannot tell a
 # retired figure from a current one: it only ever asked whether two things
 # matched, never whether either was allowed.
@@ -436,8 +436,6 @@ def test_public_copy_carries_no_test_count():
         "README.md": root.joinpath("README.md").read_text(),
         "/": client.get("/").text,
         "/llms.txt": client.get("/llms.txt").text,
-        "docs/compliance/controls-inventory.md":
-            root.joinpath("docs/compliance/controls-inventory.md").read_text(),
     }
     found = []
     for name, text in surfaces.items():

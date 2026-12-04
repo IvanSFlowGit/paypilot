@@ -81,7 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_decision_refusals_client
 --    that no rows are visible or can be modified."
 -- So FORCE closes the owner hole and NOTHING here closes the superuser or
 -- BYPASSRLS hole. Whether the RDS master role carries BYPASSRLS is unverified
--- and is recorded as such in docs/claims.md rather than claimed away.
+-- and is recorded as such in the claims register (kept private) rather than claimed away.
 --
 -- THE COST OF FORCE, WRITTEN WHERE SOMEBODY WILL HIT IT: the master role now
 -- reads ZERO ROWS from these tables unless it sets paypilot.client_id first. A

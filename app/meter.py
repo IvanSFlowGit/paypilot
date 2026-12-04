@@ -35,7 +35,7 @@ THREE DESIGN RULES, each of which is the opposite of the obvious shortcut.
    fetched (HTTP 200, 597,532 bytes, control fired) and the served text carried
    transcription and tool rows but NOT the text-model row for the configured
    default, so there is no first-hand price for it to ship with. See
-   docs/claims.md.
+   the claims register (kept private).
 
 The verdict is three-valued for the same reason every gate here is: collapsing
 ``unknown`` into ``within`` spends money while reporting safety, and collapsing

@@ -354,7 +354,7 @@ FAQ: tuple[dict[str, str], ...] = (
             "data end to end, records auto-expire on a configurable retention window, an "
             "append-only audit log records every money and auth event, and webhooks and "
             "admin routes are authenticated. It is also EU AI Act limited-risk with a "
-            "configurable AI-assistance disclosure on generated emails. See docs/compliance. "
+            "configurable AI-assistance disclosure on generated emails. "
             "SOC2-ready means the controls are built and evidenced, not that a certification "
             "audit has been performed."
         ),

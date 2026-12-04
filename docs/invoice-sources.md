@@ -114,8 +114,8 @@ accepted, 1 some rejected or unmapped, 2 nothing measured and no report printed.
 
 ## Mercury
 
-What is documented and used (rows 41 to 50 of [`claims.md`](claims.md), all
-RELAYED or not yet checked, because the raw page re-read was blocked):
+What is documented and used (rows 41 to 50 of the claims register (kept private), all
+RELAYED or not checked, because the raw page re-read was blocked):
 
 - Create a **Read Only** token in the dashboard. The client has no write path:
   GET is the only method it can issue, asserted in source and by test. A Read

@@ -5,7 +5,7 @@
 
 Pure and offline: parsed JSON in, a record or :class:`Unmapped` out. No network, no clock,
 no credential, no write. Field names and status values come from each vendor's own pages as
-read on 2026-11-23 (``docs/claims.md``). Where a page did not state a thing, this module takes
+read on 2026-11-23 (`the claims register (kept private)`). Where a page did not state a thing, this module takes
 it from the caller and REFUSES without it, as ``mercury_map`` does, rather than guessing:
 
 * Xero: ``InvoiceNumber``, ``Type``, ``Status``, ``Date``, ``DueDate``, ``Total``,

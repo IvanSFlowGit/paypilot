@@ -284,7 +284,7 @@ def alert_body(report: dict) -> str:
         f"The full hit list (repos, paths, links) is written to {DEFAULT_REPORT_NAME} "
         "on the machine that ran this scan. Open it from a trusted terminal: it is a "
         "plain file, not a link, and json-escaped so a hostile repo name cannot run "
-        "in your shell. Then follow the copy-enforcement runbook in docs/legal/.",
+        "in your shell. Then follow your copy-enforcement runbook.",
         "",
         "To see them another way, run scripts/canary.py yourself, or search GitHub "
         "code for the fingerprint above.",
@@ -382,7 +382,7 @@ def main(argv: list[str]) -> int:
         print("\nA CANARY hit is a copy. A phrase hit is a lead to check by hand.")
         if written:
             print(f"Full findings written to: {written}")
-            print("Enforcement steps: docs/legal/copy-enforcement-runbook.md")
+            print("Enforcement steps: see your copy-enforcement runbook")
     elif report.get("search_errors"):
         print("SCAN INCOMPLETE: no hits, but these searches did not run, so this is not a clean result:")
     else:

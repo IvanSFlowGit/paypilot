@@ -9,7 +9,7 @@ cannot go stale while still reading as a measurement.
 Two things in the approved plan were refuted by measuring the code, and they
 are stated here as the code has them rather than as the plan had them. The
 Bacs module ships a table with provenance rather than refusing at import,
-because the four readable sources turned out to agree exactly (`docs/claims.md`
+because the four readable sources turned out to agree exactly (the claims register (kept private)
 row 9). The decision-API outcome went in as its own table, `decision_outcomes`,
 rather than as three columns bolted onto `decision_audit`.
 
@@ -93,7 +93,7 @@ Measured, each figure asserted by the paired test:
    `app/decision_schema.sql` emits `ENABLE` and `FORCE ROW LEVEL SECURITY` per
    table and the bootstrap probes both directions. No cluster can start in the
    sandbox, so the probe's wiring is proven against a fake and the database
-   behaviour is NOT RUN (`docs/claims.md` row 15).
+   behaviour is NOT RUN (the claims register (kept private) row 15).
 3. **Four adapters have been written and one has seen a live payload.**
    Stripe has. Recharge, Chargebee and Loop are written from published
    documentation, and both modules say so in their own docstrings.
@@ -214,7 +214,7 @@ question not arise.
 3. A wrong-client lookup is a 404 rather than an empty 200.
 4. RLS per tenant behind the mandatory `WHERE client_id` predicate, never
    instead of it: two independent controls, and a database superuser defeats
-   one of them (`docs/claims.md` row 17).
+   one of them (the claims register (kept private) row 17).
 5. `FORCE ROW LEVEL SECURITY` per table, because an owner otherwise bypasses
    the policy while it reports as enabled.
 6. Consent storage refuses to run when the encryption key is unset rather than
@@ -252,7 +252,7 @@ credentials into the environment by hand. Phases 1 to 7 need none of them.
 - Inference cost is measured per decision and exposed on `/metrics`, with a
   ceiling that refuses rather than warns. The total is labelled a floor while
   any call is unpriced, because the default model has no first-hand price
-  (`docs/claims.md` rows 1 and 2).
+  (the claims register (kept private) rows 1 and 2).
 - The commercial benefit of the adapter seam is that onboarding a merchant on
   an unsupported provider is two fields rather than an integration, and the
   fall-through names itself so an incomplete mapping is a scoped invoice.

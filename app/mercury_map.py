@@ -10,7 +10,7 @@ decides, sends, or calls Mercury.
 
 Everything below is taken from Mercury's own documentation as read on
 2026-10-25 through an extractor, and is recorded as RELAYED or NEVER CHECKED in
-``docs/claims.md`` rows 41 to 49. Where the documentation names a thing this
+`the claims register (kept private)` rows 41 to 49. Where the documentation names a thing this
 module uses it. Where it does not, this module REFUSES rather than guesses:
 
 * The invoicing page names ``customerId``, ``invoiceNumber`` and ``status`` but

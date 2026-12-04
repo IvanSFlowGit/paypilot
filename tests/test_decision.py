@@ -209,7 +209,7 @@ class _RlsFakeConn(_FakeConn):
     rows as anybody else. IT PROVES NOTHING ABOUT POSTGRES, because the
     isolation here is six lines of Python written by the same hand as the
     probe, which is known CONSISTENT rather than known true. The Postgres
-    behaviour is recorded NOT RUN in docs/claims.md with the command that
+    behaviour is recorded NOT RUN in the claims register (kept private) with the command that
     settles it, and this fake is the reason the probe itself is not also
     unverified.
 

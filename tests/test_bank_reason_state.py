@@ -5,7 +5,7 @@ returned debit produces a 202 with `handled: false`. That is the designed
 answer: the rail table is deliberately NOT consulted when there is no
 reason code, because a lookup with no code returns an answer about nothing.
 
-THE SHAPE OF THE PROBLEM. docs/claims.md row 12 measures that a return
+THE SHAPE OF THE PROBLEM. the claims register (kept private) row 12 measures that a return
 reason CAN survive into a PSD2 AIS feed and that it is OPTIONAL
 (Mandatory N). So a feed reporting a returned debit with no reason is
 conformant, and there are two different absences:

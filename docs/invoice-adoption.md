@@ -81,5 +81,4 @@ before any credential.
 ## Licence
 
 PolyForm Noncommercial 1.0.0. Using it inside a business that charges for its
-work is commercial use and needs the separate licence; see
-`docs/commercial-licence-draft.md`, which is a draft.
+work is commercial use and needs the separate commercial licence; get in touch for terms.

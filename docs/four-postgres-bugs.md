@@ -10,4 +10,4 @@ Two changes came out of it. CI parses every emitted statement with pglast, so a 
 
 If your tests never touched the real database, the passing count is a statement about your mocks.
 
-The check script is scripts/pg_rls_check.py. What it covers and what it has never been run against is in docs/claims.md, rows 51 to 53.
+The check script is scripts/pg_rls_check.py. What it covers and what it has never been run against is in the claims register (kept private), rows 51 to 53.

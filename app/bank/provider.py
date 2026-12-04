@@ -117,7 +117,7 @@ class ReturnEvent:
     ASN Bank (PSD2 interface AIS, v1.25, 1 July 2025) defines a transaction
     field carrying the ISO 20022 return reason, so a reason CAN arrive, and
     that field is Mandatory **N**. A conformant feed may therefore say a
-    debit came back and not say why. Row 12 of docs/claims.md holds the
+    debit came back and not say why. Row 12 of the claims register (kept private) holds the
     quote and the hash.
 
     With two states that case has nowhere to go and both collapses are

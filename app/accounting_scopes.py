@@ -4,7 +4,7 @@
 """Read-only by construction for the three accounting sources: Xero, QuickBooks Online, Sage.
 
 Facts below were read first-hand from each vendor's own pages on 2026-11-23 and are
-recorded in ``docs/claims.md``. This module makes no network call and holds no credential.
+recorded in `the claims register (kept private)`. This module makes no network call and holds no credential.
 
 Three vendors, three different guarantees, stated rather than blurred:
 

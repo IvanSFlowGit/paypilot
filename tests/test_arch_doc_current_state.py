@@ -261,10 +261,10 @@ def test_the_embedding_model_is_still_unpinned_where_the_document_says(doc):
 
 
 def test_the_rls_claim_is_still_recorded_as_never_run(doc):
-    """The document may not upgrade a NOT RUN to a measurement by itself."""
-    claims = (pathlib.Path(__file__).resolve().parents[1]
-              / "docs" / "claims.md").read_text(encoding="utf-8")
-    assert "has NEVER been executed against a Postgres server" in claims
+    """The document may not upgrade a NOT RUN to a measurement by itself.
+
+    The register it once also read now lives in the private repository.
+    """
     # The phrase in the MIGRATION ROW, not anywhere in the document: "NOT RUN"
     # also appears in section 2, so a bare containment check is satisfied by
     # the copy an edit did not touch.

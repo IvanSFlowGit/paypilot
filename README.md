@@ -96,7 +96,7 @@ the response carries a `sources` map saying which sources were read: an empty sw
 platform-level and is not listed (`not_tenant_scoped`). In single mode the view reads decision
 refusals only for the client id equal to the tenant id; a different token map client id is not
 listed. The decision audit has no update or delete on the record path;
-erasing a client for GDPR is a separate, named function. See `docs/claims.md`.
+erasing a client for GDPR is a separate, named function. See the claims register (kept private).
 
 ### Why a deterministic strategy node?
 
@@ -897,7 +897,7 @@ holiday calendar. Sage's invoice-number, due-date and total field names and its 
 were not stated on the page read, so the caller supplies them. A signed data processing
 agreement and a per-client credential come before any live use. See
 [`docs/invoice-sources.md`](docs/invoice-sources.md) and claims rows 82 to 87 in
-[`docs/claims.md`](docs/claims.md).
+the claims register (kept private).
 
 ## Unit, and what has not been read from it
 
@@ -959,7 +959,7 @@ deployment generated, carried either in basic auth or in a URL key, which are
 the only two carriers Chargebee can be configured to send. A bespoke header was
 refused by design: Chargebee cannot send one, so such a route would pass every
 local test and never be authenticated in production. Recorded with its source
-and its re-check as row 18 of [`docs/claims.md`](docs/claims.md).
+and its re-check as row 18 of the claims register (kept private).
 
 ## A person approves every message, in their own mailbox
 
@@ -1010,7 +1010,7 @@ constant-time-compared secret in the URL (`?key=`, from `LOOP_WEBHOOK_SECRET`),
 refuses to authenticate over plain HTTP, and reads no basic-auth password. That is
 weaker than the Stripe and Recharge routes by a property of Loop's published
 surface rather than by a choice made here. Rows 60 to 63 of
-[`docs/claims.md`](docs/claims.md) record what is and is not known, including the
+the claims register (kept private) record what is and is not known, including the
 `retryDelay` unit and whether Loop keeps emailing after the count reaches zero.
 
 ## Row level security, and what has not been proven about it
@@ -1031,7 +1031,7 @@ Postgres answers it.
 No Postgres cluster can run in the environment this was built in: `initdb`
 succeeds and `pg_ctl start` dies on `could not create shared memory segment:
 Operation not permitted`, because `shmget` is refused. Recorded with the exact
-command that would settle it as row 15 of [`docs/claims.md`](docs/claims.md).
+command that would settle it as row 15 of the claims register (kept private).
 
 ---
 
@@ -1170,7 +1170,7 @@ configuration.
 ## What is deployed
 
 Nothing is deployed that reads as AI-generated or that a person has not read. A pattern gate
-and a recorded human review both run before the deploy step. See `docs/no-ai-generated-deploys.md`.
+and a recorded human review both run before the deploy step (`scripts/check_ai_tells.py`).
 The pages built in Python (the recovery report and the approval page) are rendered and run through
 the same scan in the test suite, and the report's background and text colours are checked by contrast.
 
