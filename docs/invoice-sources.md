@@ -150,3 +150,18 @@ nothing from a client's list goes into a prompt or a log.
 - Sending, scheduling or chasing anything.
 - Any write scope on any source.
 - Paging through Mercury lists: the pagination parameters are not stated.
+
+## Two-step reminder plan (added 2026-12-04)
+
+`app/invoice_chase.py` and `scripts/invoice_chase.py`. For one unpaid invoice it decides which of two
+fixed steps is due, by dates and flags only: a "reminder" three days before the due date and a "notice"
+on the due date. Nothing else is ever scheduled. A paid or cancelled invoice, a dispute, a vulnerability
+flag, money in flight, an unknown status, a missing due date, or any reply from the payer stops or holds
+it, and the rule id says why. The notice carries one operator-written sentence of at most 240 characters.
+
+It composes text and does not send. A due step is handed to `app.approval`, so the configured approver reads
+the exact email and presses send or skip; the payer is mailed nothing from the script. The greeting and the
+recipient address exist only for that call and never enter an invoice record.
+
+Status: tested offline (26 tests, each guard mutation-checked). First live use is one real invoice,
+two steps, both approved by a person. It is not a recovery claim and not a sequence.
