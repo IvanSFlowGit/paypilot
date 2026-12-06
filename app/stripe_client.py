@@ -93,6 +93,33 @@ def _return_url(config=None) -> str:
     return configured
 
 
+class InvoiceStatusUnreadable(RuntimeError):
+    """Stripe could not be asked, or answered with no usable status."""
+
+
+#: What Stripe's invoice ``status`` can say that means nobody should be dunned any more.
+CLOSED_INVOICE_STATUSES = frozenset({"paid", "void", "uncollectible"})
+
+
+def read_invoice_status(invoice_id: str, config=None) -> str | None:
+    """The invoice's status at Stripe right now, or None when there is no key to ask with.
+
+    Raises :class:`InvoiceStatusUnreadable` on any failure or a missing status: the caller must hold,
+    never treat "could not read" as "still open". No key (the keyless demo) is the only None.
+    """
+    stripe = get_stripe(config)
+    if stripe is None:
+        return None
+    try:
+        inv = stripe.Invoice.retrieve(invoice_id, api_key=api_key(config))
+        status = inv.get("status") if hasattr(inv, "get") else getattr(inv, "status", None)
+    except Exception as exc:  # noqa: BLE001 - every SDK or network failure is "unreadable"
+        raise InvoiceStatusUnreadable(type(exc).__name__) from exc
+    if not isinstance(status, str) or not status:
+        raise InvoiceStatusUnreadable("no_status")
+    return status
+
+
 def create_portal_session(customer_id: str, config=None) -> str | None:
     """Mint a Customer Portal session URL for ``customer_id``.
 

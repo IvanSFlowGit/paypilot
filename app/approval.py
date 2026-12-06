@@ -344,6 +344,30 @@ def _recheck_before_sending(approval: dict, store) -> str | None:
     return None
 
 
+HOLD_UNREADABLE = "invoice_status_unreadable"
+
+
+def _live_invoice_blocker(approval: dict, store) -> str | None:
+    """Ask Stripe, right before the send, whether the invoice still needs this email.
+
+    A closed invoice returns a reason to cancel. A status that cannot be read, or is anything other
+    than plainly ``open``, returns the hold reason: the send waits, it is never assumed safe. No Stripe
+    key (the keyless demo) means nothing to ask, so the local checks stand alone.
+    """
+    from app import stripe_client
+
+    try:
+        status = stripe_client.read_invoice_status(
+            approval["invoice_id"], tenant_config.config_of(store))
+    except stripe_client.InvoiceStatusUnreadable:
+        return HOLD_UNREADABLE
+    if status is None or status == "open":
+        return None
+    if status in stripe_client.CLOSED_INVOICE_STATUSES:
+        return f"invoice_{status}_at_stripe"
+    return HOLD_UNREADABLE
+
+
 def void_for_invoice(store, invoice_id: str, *, reason: str) -> list[int]:
     """Close every open request for an invoice the moment it no longer needs one.
 
@@ -449,6 +473,19 @@ def decide(
 
 def _decide_after_claim(approval_id: int, approval: dict, store) -> dict:
     blocker = _recheck_before_sending(approval, store)
+    if blocker is None:
+        blocker = _live_invoice_blocker(approval, store)
+    if blocker == HOLD_UNREADABLE:
+        # Could not confirm the invoice is still open. Send nothing, drop nothing: the request goes
+        # back to pending with the reason on its row, and the approver is told to try again.
+        store.hold_approval(approval_id, reason=blocker)
+        audit_security_event(
+            event="approval_send_held",
+            detail=f"invoice {approval['invoice_id']}: approval {approval_id} held, "
+                   "Stripe invoice status unreadable; nothing was sent",
+            severity="warning",
+        )
+        return {"ok": False, "outcome": "held", "reason": blocker}
     if blocker:
         store.resolve_approval(approval_id, A_BLOCKED, by="system", error=blocker,
                                only_from=(A_APPROVED,))
@@ -659,5 +696,7 @@ OUTCOME_NOTICE = {
     "already_decided": "Already decided. Nothing more was done",
     "invalid": "This link is not valid",
     "suspended": "This account is paused. Nothing was sent",
+    "held": "Not sent: could not confirm with Stripe that this invoice is still unpaid. "
+            "Nothing was sent. Try again in a minute",
     "unavailable": "Could not check this account just now. Nothing was sent. Try again in a minute",
 }

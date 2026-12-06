@@ -1167,6 +1167,21 @@ class Store:
             self._conn.commit()
             return cur.rowcount == 1
 
+    def hold_approval(self, approval_id: int, *, reason: str) -> bool:
+        """Put a claimed (``approved``) request back to ``pending`` with the reason on the row.
+
+        For a send that could not be confirmed safe: the request stays open and visible, the
+        approver can try again, and its deadline still applies. Only an ``approved`` row moves.
+        """
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE approvals SET status = 'pending', resolved_at = NULL, resolved_by = NULL, "
+                "error = ? WHERE tenant_id = ? AND id = ? AND status = 'approved'",
+                (reason, self.tenant_id, int(approval_id)),
+            )
+            self._conn.commit()
+            return cur.rowcount == 1
+
     def expire_approvals(self, now_iso: str | None = None) -> list[dict]:
         """Mark every pending approval past its deadline as expired; return them."""
         now = now_iso or _now()
