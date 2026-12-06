@@ -203,32 +203,12 @@ def _advance_clock(stripe, clock_id: str, to_timestamp: int, label: str) -> None
     _fail(f"test clock did not settle while {label}; check the Stripe dashboard")
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="PayPilot end-to-end recovery demo")
-    parser.add_argument("--email", default=os.getenv("PAYPILOT_DEMO_EMAIL", ""),
-                        help="Customer email. Must be on PAYPILOT_ALLOWED_RECIPIENTS to receive mail.")
-    parser.add_argument("--amount", type=int, default=4900, help="Invoice amount in minor units")
-    parser.add_argument("--currency", default="eur")
-    parser.add_argument("--db", default=os.getenv("PAYPILOT_DEMO_DB", "data/demo-loop.db"),
-                        help="Ledger for this run. Separate from the production one.")
-    args = parser.parse_args()
+def renew_and_fail(stripe, *, email: str, amount: int, currency: str):
+    """Steps 1-4: an established customer whose card goes bad and whose RENEWAL really fails.
 
-    if not args.email:
-        _fail("--email is required (or set PAYPILOT_DEMO_EMAIL).")
-
-    stripe = _require_test_mode()
-
-    # A demo creates a fresh customer each run, but the operator address is
-    # the same every time, so the per-customer cooldown would suppress the
-    # second walkthrough of the day. Off for the demo only.
-    os.environ.setdefault("PAYPILOT_SEND_COOLDOWN_HOURS", "0")
-
-    # A dedicated ledger: a demo run must never mix its invoices into the real
-    # recovery numbers.
-    store = Store(args.db)
-    reset_store(store)
-    print(f"ledger: {_screen_safe_path(args.db)}")
-
+    Shared by ``main`` and ``tests/test_stripe_clock_scenario.py`` so the scenario is defined once.
+    Returns ``(clock, customer, failed_invoice)``.
+    """
     _step(1, "Creating test clock and a customer with a WORKING card")
     # The first invoice must succeed. Dunning is about an established paying
     # customer whose card later fails; if the very first charge fails, Stripe
@@ -237,7 +217,7 @@ def main() -> int:
     # recovery, and there would be nothing to recover.
     clock = stripe.test_helpers.TestClock.create(frozen_time=int(time.time()))
     customer = stripe.Customer.create(
-        email=args.email, name="Demo Customer", test_clock=clock.id,
+        email=email, name="Demo Customer", test_clock=clock.id,
         payment_method=CARD_SUCCEEDS,
         invoice_settings={"default_payment_method": CARD_SUCCEEDS},
     )
@@ -245,7 +225,7 @@ def main() -> int:
 
     _step(2, "Creating the subscription, whose first invoice is paid")
     price = stripe.Price.create(
-        unit_amount=args.amount, currency=args.currency,
+        unit_amount=amount, currency=currency,
         recurring={"interval": "month"},
         product_data={"name": "PayPilot Demo Plan"},
     )
@@ -299,6 +279,54 @@ def main() -> int:
     print(f"    invoice {failed.id} is {failed.status}, amount_due {failed.amount_due}, "
           f"attempts {failed.attempt_count}")
 
+    return clock, customer, failed
+
+
+def customer_fixes_card_and_pays(stripe, customer, failed):
+    """Steps 6-7: the customer updates their card at the portal link, then the retry pays."""
+    _step(6, "Customer updates their card at the portal link (succeeding card)")
+    good_card = stripe.PaymentMethod.attach(CARD_SUCCEEDS, customer=customer.id)
+    stripe.Customer.modify(
+        customer.id, invoice_settings={"default_payment_method": good_card.id}
+    )
+    print(f"    default payment method is now {good_card.id} (works)")
+
+    _step(7, "Paying the invoice, which is what the retry does")
+    paid = stripe.Invoice.pay(failed.id)
+    print(f"    invoice {paid.id} is now {paid.status}, amount_paid {paid.amount_paid}")
+
+    return paid
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="PayPilot end-to-end recovery demo")
+    parser.add_argument("--email", default=os.getenv("PAYPILOT_DEMO_EMAIL", ""),
+                        help="Customer email. Must be on PAYPILOT_ALLOWED_RECIPIENTS to receive mail.")
+    parser.add_argument("--amount", type=int, default=4900, help="Invoice amount in minor units")
+    parser.add_argument("--currency", default="eur")
+    parser.add_argument("--db", default=os.getenv("PAYPILOT_DEMO_DB", "data/demo-loop.db"),
+                        help="Ledger for this run. Separate from the production one.")
+    args = parser.parse_args()
+
+    if not args.email:
+        _fail("--email is required (or set PAYPILOT_DEMO_EMAIL).")
+
+    stripe = _require_test_mode()
+
+    # A demo creates a fresh customer each run, but the operator address is
+    # the same every time, so the per-customer cooldown would suppress the
+    # second walkthrough of the day. Off for the demo only.
+    os.environ.setdefault("PAYPILOT_SEND_COOLDOWN_HOURS", "0")
+
+    # A dedicated ledger: a demo run must never mix its invoices into the real
+    # recovery numbers.
+    store = Store(args.db)
+    reset_store(store)
+    print(f"ledger: {_screen_safe_path(args.db)}")
+
+    clock, customer, failed = renew_and_fail(
+        stripe, email=args.email, amount=args.amount, currency=args.currency)
+
     _step(5, "Feeding the real invoice.payment_failed event through the recovery loop")
     event = _latest_event(stripe, "invoice.payment_failed", failed.id)
     if event is None:
@@ -319,16 +347,7 @@ def main() -> int:
 
     before = _print_report(store, "after failure")
 
-    _step(6, "Customer updates their card at the portal link (succeeding card)")
-    good_card = stripe.PaymentMethod.attach(CARD_SUCCEEDS, customer=customer.id)
-    stripe.Customer.modify(
-        customer.id, invoice_settings={"default_payment_method": good_card.id}
-    )
-    print(f"    default payment method is now {good_card.id} (works)")
-
-    _step(7, "Paying the invoice, which is what the retry does")
-    paid = stripe.Invoice.pay(failed.id)
-    print(f"    invoice {paid.id} is now {paid.status}, amount_paid {paid.amount_paid}")
+    customer_fixes_card_and_pays(stripe, customer, failed)
 
     _step(8, "Feeding the real invoice.paid event back through the loop")
     paid_event = _latest_event(stripe, "invoice.paid", failed.id)

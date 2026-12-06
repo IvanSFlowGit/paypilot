@@ -356,7 +356,9 @@ def deliver_recovery(*, invoice_id: str, recovery: dict, row: dict, store,
     if violations:
         audit_security_event(
             event="outbound_email_blocked",
-            detail=f"invoice {invoice_id}: composed email failed output guards",
+            # Guard kinds only. The violation text can carry the offending URL or token.
+            detail=(f"invoice {invoice_id}: composed email failed output guards "
+                    f"({', '.join(sorted({v.split(':')[0] for v in violations}))})"),
             severity="error",
         )
         store.record_message(
@@ -438,6 +440,10 @@ def handle_recovery(event: dict, store=None) -> dict:
             "reason": "no_matching_failure",
             "invoice_id": invoice_id or None,
         }
+
+    from app import approval
+
+    approval.void_for_invoice(store, invoice_id, reason="invoice_paid")
 
     try:
         changed = store.transition(

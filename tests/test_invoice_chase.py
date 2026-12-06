@@ -1,4 +1,4 @@
-"""Two-step invoice reminder plan: dates and flags, no model, nothing sent without a person."""
+"""Three-step invoice reminder plan: dates and flags, no model, nothing sent without a person."""
 
 from __future__ import annotations
 
@@ -57,9 +57,44 @@ def test_a_missed_reminder_is_superseded_not_sent_late_beside_the_notice():
     assert d(date(2026, 12, 12)).step == "notice"
 
 
-def test_nothing_is_ever_scheduled_after_the_notice():
+def test_nothing_is_scheduled_between_the_notice_and_the_final_step():
     r = d(date(2026, 12, 20), sent=("reminder", "notice"))
+    assert (r.step, r.rule_id, r.send_on) == (None, "wait_step_sent", date(2026, 12, 12))
+
+
+def test_the_final_step_is_due_fourteen_days_after_the_due_date():
+    assert d(date(2026, 12, 25), sent=("reminder", "notice")).step is None
+    r = d(date(2026, 12, 26), sent=("reminder", "notice"))
+    assert (r.step, r.rule_id, r.send_on) == ("final", "send_final", date(2026, 12, 26))
+
+
+def test_a_final_step_never_arrives_before_a_notice_was_sent():
+    """Nobody's first email about an invoice is a final notice."""
+    r = d(date(2026, 12, 30), sent=("reminder",))
+    assert (r.step, r.rule_id) == ("notice", "send_notice_before_final")
+    r = d(date(2026, 12, 30))
+    assert r.step == "notice"
+
+
+def test_nothing_is_ever_scheduled_after_the_final_step():
+    r = d(date(2027, 3, 1), sent=("reminder", "notice", "final"))
     assert r.step is None
+
+
+@pytest.mark.parametrize("facts,rule", [
+    (InvoiceFacts(replies_received=1), "stop_replied"),
+    (InvoiceFacts(disputed=True), "hold_disputed"),
+    (InvoiceFacts(money_in_flight=True), "hold_money_in_flight"),
+    (InvoiceFacts(vulnerable=True), "hold_vulnerable"),
+])
+def test_a_reply_dispute_or_money_in_flight_stops_the_final_step(facts, rule):
+    r = d(date(2026, 12, 30), facts=facts, sent=("reminder", "notice"))
+    assert (r.step, r.rule_id) == (None, rule)
+
+
+def test_a_payment_stops_the_final_step():
+    r = d(date(2026, 12, 30), sent=("reminder", "notice"), status="paid")
+    assert (r.step, r.rule_id) == (None, "stop_closed")
 
 
 def test_unknown_sent_step_is_refused():
@@ -178,4 +213,59 @@ def test_a_step_asks_the_approver_and_mails_the_payer_nothing(monkeypatch):
     assert out["status"] == "pending_approval"
     assert sent, "the approver should have been asked"
     assert all(RECIPIENT not in p["to"] for p in sent), "the payer must receive nothing yet"
+    assert any(APPROVER in p["to"] for p in sent)
+
+
+# -- the final step names a specific date, supplied by the operator ----------
+
+DEADLINE = date(2027, 1, 9)
+
+
+def test_final_wording_names_the_operators_date_and_the_link():
+    subject, body = chase.compose("final", rec(), greeting="Sam", link=LINK, deadline=DEADLINE,
+                                  consequence="After that the account is passed to collections.")
+    assert subject == "Final notice: $583.26 must be paid by 9 January"
+    assert body == ("Hi Sam,\n\nThe balance of $583.26, due on 12 December, is still unpaid. "
+                    "It must be paid by 9 January. After that the account is passed to collections.\n\n"
+                    f"You can pay here: {LINK}")
+
+
+def test_final_without_a_date_or_a_sentence_is_refused():
+    with pytest.raises(ValueError, match="deadline"):
+        chase.compose("final", rec(), greeting="Sam", link=LINK, consequence="x.")
+    with pytest.raises(ValueError, match="consequence"):
+        chase.compose("final", rec(), greeting="Sam", link=LINK, deadline=DEADLINE)
+
+
+def test_a_date_is_never_invented_or_computed():
+    """The deadline is a commitment the operator makes in writing; the plan never picks one."""
+    import inspect
+
+    assert "deadline" in inspect.signature(chase.compose).parameters
+    assert inspect.signature(chase.compose).parameters["deadline"].default is None
+
+
+def test_a_deadline_before_the_final_step_date_is_refused():
+    with pytest.raises(ValueError, match="deadline"):
+        chase.compose("final", rec(), greeting="Sam", link=LINK, consequence="x.",
+                      deadline=date(2026, 12, 25))
+
+
+def test_a_deadline_on_another_step_is_refused():
+    with pytest.raises(ValueError, match="deadline"):
+        chase.compose("reminder", rec(), greeting="Sam", link=LINK, deadline=DEADLINE)
+
+
+def test_the_final_step_goes_through_the_approver_and_mails_the_payer_nothing(monkeypatch):
+    monkeypatch.setenv("PAYPILOT_SEND_EMAIL", "1")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("PAYPILOT_ALLOWED_RECIPIENTS", RECIPIENT)
+    monkeypatch.setenv("PAYPILOT_APPROVER_EMAILS", APPROVER)
+    monkeypatch.setenv("PAYPILOT_PUBLIC_BASE_URL", BASE)
+    sent: list[dict] = []
+    monkeypatch.setattr("httpx.post", lambda url, json=None, headers=None, timeout=None: (sent.append(json), _Resp())[1])
+    out = chase.request_approval_for(rec(), "final", recipient=RECIPIENT, greeting="Sam", link=LINK,
+                                     store=get_store(), deadline=DEADLINE, consequence="Then it goes to collections.")
+    assert out["status"] == "pending_approval"
+    assert all(RECIPIENT not in p["to"] for p in sent)
     assert any(APPROVER in p["to"] for p in sent)

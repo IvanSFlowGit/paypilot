@@ -1,10 +1,14 @@
 # Copyright (c) 2026 Ivan Skachek (github.com/IvanSFlowGit)
 # PolyForm Noncommercial License 1.0.0 - see LICENSE and NOTICE.
 # Commercial use requires a separate licence from the author.
-"""A fixed two-step reminder plan for ONE unpaid invoice, by dates and flags only.
+"""A fixed three-step reminder plan for ONE unpaid invoice, by dates and flags only.
 
 Step 1 ("reminder") is due three days before the invoice due date. Step 2 ("notice") is due on the
-due date. Nothing else is ever scheduled: no daily or weekly sequence. The decision is arithmetic
+due date. Step 3 ("final") is due fourteen days after it and names a specific date the operator
+supplies: the plan never picks or computes a payment deadline, and a final step is never anybody's
+first email about an invoice (it waits for the notice). Nothing else is ever scheduled: no daily or
+weekly sequence. A reply, a dispute, money in flight or a payment stops every step, the final one
+included. The decision is arithmetic
 over an :class:`InvoiceRecord` and :class:`InvoiceFacts`. No model, no network, no clock: ``today``
 is always passed in.
 
@@ -27,8 +31,9 @@ from datetime import date, timedelta
 from app.invoice_rules import InvoiceFacts
 from app.invoice_source import InvoiceRecord
 
-#: (step name, days relative to the due date). Two steps, fixed.
-STEPS: tuple[tuple[str, int], ...] = (("reminder", -3), ("notice", 0))
+#: (step name, days relative to the due date). Three steps, fixed.
+STEPS: tuple[tuple[str, int], ...] = (("reminder", -3), ("notice", 0), ("final", 14))
+FINAL_OFFSET_DAYS = 14
 STEP_NAMES = tuple(n for n, _ in STEPS)
 
 #: A sentence the operator supplies for the notice, e.g. what happens next. Bounded so it cannot
@@ -75,6 +80,9 @@ def decide(record: InvoiceRecord, facts: InvoiceFacts, today: date, sent: frozen
     name, when = eligible[-1]
     if name in sent:
         return Decision(None, "wait_step_sent", when)
+    if name == "final" and "notice" not in sent:
+        # Nobody's first email about an invoice is a final notice: the notice goes first.
+        return Decision("notice", "send_notice_before_final", when)
     return Decision(name, "send_" + name, when)
 
 
@@ -91,10 +99,13 @@ def date_text(d: date) -> str:
 
 
 def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
-            consequence: str | None = None) -> tuple[str, str]:
-    """Subject and body for one step. Fixed wording; the only free text is ``consequence``."""
+            consequence: str | None = None, deadline: date | None = None) -> tuple[str, str]:
+    """Subject and body for one step. Fixed wording; free text is ``consequence`` and, for the final
+    step only, the operator's ``deadline`` date, which is required there and refused anywhere else."""
     if step not in STEP_NAMES:
         raise ValueError("step: not a step of this plan")
+    if (deadline is not None) != (step == "final"):
+        raise ValueError("deadline: required for the final step and for no other")
     if not greeting.strip() or len(greeting) > 60 or "\n" in greeting:
         raise ValueError("greeting: expected one short line")
     if not link.startswith("https://"):
@@ -115,6 +126,15 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
     sentence = consequence.strip()
     if sentence[-1] not in ".!?":
         sentence += "."
+    if step == "final":
+        if deadline < record.due + timedelta(days=FINAL_OFFSET_DAYS):
+            raise ValueError("deadline: must not be earlier than the day the final step is due")
+        by = date_text(deadline)
+        return (
+            f"Final notice: {amount} must be paid by {by}",
+            f"Hi {greeting.strip()},\n\nThe balance of {amount}, due on {due}, is still unpaid. "
+            f"It must be paid by {by}. {sentence}\n\nYou can pay here: {link}",
+        )
     return (
         f"Last reminder: {amount} due today",
         f"Hi {greeting.strip()},\n\nThe balance of {amount} is due today. {sentence}\n\n"
@@ -123,11 +143,13 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
 
 
 def request_approval_for(record: InvoiceRecord, step: str, *, recipient: str, greeting: str,
-                         link: str, store, consequence: str | None = None, config=None) -> dict:
+                         link: str, store, consequence: str | None = None,
+                         deadline: date | None = None, config=None) -> dict:
     """Compose the step and open a human approval for it. Nothing reaches ``recipient`` from here."""
     from app import approval
 
-    subject, body = compose(step, record, greeting=greeting, link=link, consequence=consequence)
+    subject, body = compose(step, record, greeting=greeting, link=link, consequence=consequence,
+                              deadline=deadline)
     return approval.request_approval(
         invoice_id=f"{record.source}-{record.invoice_no}-{step}", recipient=recipient, subject=subject,
         body=body, link=link, store=store, config=config,

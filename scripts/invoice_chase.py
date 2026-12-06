@@ -6,7 +6,7 @@
 
     PAYPILOT_CUSTOMER_SALT=... scripts/invoice_chase.py --invoice-no INV-7 --amount 583.26 --currency usd \\
         --due 2026-12-12 --today 2026-12-09 --greeting Sam --link https://pay.example/abc \\
-        [--sent reminder] [--consequence "One sentence for the notice."] \\
+        [--sent reminder] [--consequence "One sentence for the notice."] [--deadline 2027-01-09] \\
         [--recipient payer@example.com --request-approval]
 
 By default this reads the flags, prints the decision and the drafted email, and sends and writes nothing.
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--greeting", required=True)
     ap.add_argument("--link", required=True)
     ap.add_argument("--consequence")
+    ap.add_argument("--deadline", help="the payment date named in the final step; yours, never computed")
     ap.add_argument("--recipient")
     ap.add_argument("--request-approval", action="store_true")
     a = ap.parse_args(argv)
@@ -66,8 +67,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"decision: step={decision.step} rule={decision.rule_id} date={decision.send_on}")
         if decision.step is None:
             return 1
+        deadline = inv.parse_date(a.deadline) if a.deadline else None
         subject, body = chase.compose(decision.step, record, greeting=a.greeting, link=a.link,
-                                      consequence=a.consequence)
+                                      consequence=a.consequence,
+                                      deadline=deadline if decision.step == "final" else None)
     except (inv.InvoiceError, ValueError) as exc:
         print(f"REFUSED: {exc}", file=sys.stderr)
         return 2
@@ -81,7 +84,8 @@ def main(argv: list[str] | None = None) -> int:
     from app.store import get_store
 
     result = chase.request_approval_for(record, decision.step, recipient=a.recipient, greeting=a.greeting,
-                                        link=a.link, store=get_store(), consequence=a.consequence)
+                                        link=a.link, store=get_store(), consequence=a.consequence,
+                                        deadline=deadline if decision.step == "final" else None)
     print(f"approval: {result.get('status')}" + (f" ({result.get('error')})" if result.get("error") else ""))
     return 0 if result.get("status") == "pending_approval" else 2
 

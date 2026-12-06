@@ -344,6 +344,42 @@ def _recheck_before_sending(approval: dict, store) -> str | None:
     return None
 
 
+def void_for_invoice(store, invoice_id: str, *, reason: str) -> list[int]:
+    """Close every open request for an invoice the moment it no longer needs one.
+
+    A paid invoice must not keep a PENDING request. The emailed link is refused at tap time, but a
+    Gmail or IMAP draft would stay in Drafts one Send away from dunning someone who has paid, so
+    the draft is deleted too. A mailbox failure never leaves the row open: the row is what the
+    reconciler and the send path trust, and it is resolved first. Returns the voided approval ids.
+    """
+    voided: list[int] = []
+    for a in store.approvals_for(invoice_id):
+        if a["status"] not in (A_PENDING, A_APPROVED):
+            continue
+        if not store.resolve_approval(a["id"], A_BLOCKED, by="system", error=reason):
+            continue
+        voided.append(a["id"])
+        if a.get("external_id") and a.get("channel") in ("gmail", "imap"):
+            try:
+                if a["channel"] == "gmail":
+                    from app import gmail_drafts
+
+                    client = gmail_drafts.get_client(tenant_config.config_of(store))
+                else:
+                    from app import imap_drafts
+
+                    client = imap_drafts.get_client(tenant_config.config_of(store))
+                client.delete_draft(a["external_id"])
+            except Exception as exc:  # noqa: BLE001 - the row is already closed; say so loudly
+                audit_security_event(
+                    event="approval_void_draft_delete_failed",
+                    detail=f"invoice {invoice_id}: approval {a['id']} voided ({reason}) but its "
+                           f"draft could not be deleted: {type(exc).__name__}",
+                    severity="error",
+                )
+    return voided
+
+
 def decide(
     approval_id: int, token: str, action: str, store, *, by: str = "link",
     principal_authorised: bool = False,

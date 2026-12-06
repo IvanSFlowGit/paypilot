@@ -1438,10 +1438,20 @@ incomplete rather than passing as clean, and neither the issue nor the alert
 email ever quotes the matching repo's name, path or link, because those are
 written by whoever published it.
 
+Hosted pilot access is provided by Streamflow Solutions as a separate managed service. The licence above
+covers the source code in this repository.
+
 If you want this operated for you rather than licensed - deployed, monitored,
 with deliverability and Stripe configuration handled and someone accountable
 when a dunning email goes wrong - that is the service, and it is the part worth
 paying for. The code was never the hard bit.
+
+---
+
+## Contributing
+
+This repository is public and prospect-facing. Read [REPO_RULES.md](REPO_RULES.md) before opening a pull
+request: what may live here, and what the pre-commit hook and CI refuse.
 
 ---
 

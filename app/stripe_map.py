@@ -290,6 +290,30 @@ def _subscription_id(obj: dict) -> str | None:
     return sub or None
 
 
+def _meter_missing_advice_code(obj: dict) -> None:
+    """Count a failure decided without Stripe's per-charge instruction.
+
+    One audit event per ``invoice.payment_failed`` carrying no ``advice_code`` (no invoice id in it: the
+    reply-watch tests pin that no invoice id reaches a log line), so the rate is
+    ``charge_advice_code_missing`` over failures received, queryable from the audit log. The
+    decline code still decides the route; this only makes the share of failures that rely on it
+    visible. Never raises into the webhook.
+    """
+    if _extract_advice_code(obj):
+        return
+    try:
+        from app.audit import audit_security_event
+
+        audit_security_event(
+            event="charge_advice_code_missing",
+            detail="no advice_code on the payment intent error or the charge outcome; "
+                   "routed on the decline code",
+            severity="info",
+        )
+    except Exception:  # noqa: BLE001 - metering must not break a webhook
+        pass
+
+
 def stripe_event_to_failure(event: dict) -> dict:
     """Map ``invoice.payment_failed`` to the row the store persists.
 
@@ -308,6 +332,7 @@ def stripe_event_to_failure(event: dict) -> dict:
     if amount_minor is None:
         amount_minor = obj.get("amount_paid", 0)
 
+    _meter_missing_advice_code(obj)
     metadata = obj.get("metadata") or {}
     return {
         "hosted_invoice_url": obj.get("hosted_invoice_url") or None,

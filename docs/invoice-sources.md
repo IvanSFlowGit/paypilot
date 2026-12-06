@@ -151,17 +151,23 @@ nothing from a client's list goes into a prompt or a log.
 - Any write scope on any source.
 - Paging through Mercury lists: the pagination parameters are not stated.
 
-## Two-step reminder plan (added 2026-12-04)
+## Three-step reminder plan (final step added 2026-12-06)
 
-`app/invoice_chase.py` and `scripts/invoice_chase.py`. For one unpaid invoice it decides which of two
-fixed steps is due, by dates and flags only: a "reminder" three days before the due date and a "notice"
-on the due date. Nothing else is ever scheduled. A paid or cancelled invoice, a dispute, a vulnerability
-flag, money in flight, an unknown status, a missing due date, or any reply from the payer stops or holds
-it, and the rule id says why. The notice carries one operator-written sentence of at most 240 characters.
+`app/invoice_chase.py` and `scripts/invoice_chase.py`. For one unpaid invoice it decides which of three
+fixed steps is due, by dates and flags only: a "reminder" three days before the due date, a "notice" on
+the due date and a "final" step fourteen days after it. Nothing else is ever scheduled. A paid or
+cancelled invoice, a dispute, a vulnerability flag, money in flight, an unknown status, a missing due date,
+or any reply from the payer stops or holds it, the final step included, and the rule id says why. The
+notice and the final step each carry one operator-written sentence of at most 240 characters. The final
+step also names a payment date that the operator supplies with `--deadline`: the plan never picks or
+computes one, and refuses a date earlier than the day the final step is due. A final step is never the
+first email about an invoice: if the notice was not sent, the notice is what is due.
 
 It composes text and does not send. A due step is handed to `app.approval`, so the configured approver reads
 the exact email and presses send or skip; the payer is mailed nothing from the script. The greeting and the
-recipient address exist only for that call and never enter an invoice record.
+recipient address exist only for that call and never enter an invoice record. When the invoice is paid
+while a request is still pending, the request is voided and a mailbox draft is deleted
+(`approval.void_for_invoice`).
 
-Status: tested offline (26 tests, each guard mutation-checked). First live use is one real invoice,
-two steps, both approved by a person. It is not a recovery claim and not a sequence.
+Status: tested offline. First live use is one real invoice, three steps, each approved by a person. It is
+not a recovery claim and not a sequence.

@@ -340,6 +340,17 @@ def find_secrets(text: str) -> list[str]:
     return hits
 
 
+def _without_sanctioned_urls(text: str, allowed) -> str:
+    """``text`` with every exact occurrence of an ``allowed`` URL replaced by a space."""
+    if allowed is None:
+        return text
+    urls = (allowed,) if isinstance(allowed, str) else tuple(allowed)
+    # Longest first, so a URL that is a prefix of another does not leave the tail behind.
+    for url in sorted((u for u in urls if u), key=len, reverse=True):
+        text = text.replace(url, " ")
+    return text
+
+
 def message_violations(text: str, allowed=None, *, allow_hosts: bool = True,
                        config) -> list[str]:
     """Collect output-safety violations for one drafted message.
@@ -353,7 +364,12 @@ def message_violations(text: str, allowed=None, *, allow_hosts: bool = True,
     foreign = find_foreign_urls(text, allowed, allow_hosts=allow_hosts, config=config)
     if foreign:
         violations.append(f"foreign url(s): {foreign}")
-    leaked = find_secrets(text)
+    # The secret scan runs with the exact sanctioned URLs taken out. A link we minted carries a random
+    # base64url token, and `sk-` plus sixteen token characters occurs inside one about once in 3,000
+    # links, which suppressed a first email that the foreign-URL check had already cleared by exact
+    # match. Only the exact string is removed: a secret beside the link, glued to it, or inside any
+    # other URL is still scanned.
+    leaked = find_secrets(_without_sanctioned_urls(text, allowed))
     if leaked:
         violations.append(f"secret-shaped token(s): {len(leaked)} match(es)")
     return violations
