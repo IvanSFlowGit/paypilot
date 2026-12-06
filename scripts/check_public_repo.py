@@ -6,8 +6,8 @@
 
 Three rules, all refusing:
 
-1. PATH: a file whose path matches docs/internal/, *deck*, *claims*, *competitor*, BACKLOG*,
-   *licence-draft* or *support-plan* does not belong here. Strategy, decks, audits and commercial
+1. PATH: a file whose path matches docs/internal/, docs/compliance/, docs/legal/, *deck*, *claims*,
+   *competitor*, BACKLOG*, *licence-draft*, *support-plan* or *no-ai-generated-deploys* does not belong here. Strategy, decks, audits and commercial
    drafts live in the private paypilot-internal repository.
 2. HOME PATH: a line that names a home directory (/Users/<name>, /home/<name>, C:\\Users\\<name>).
 3. INTERNAL MARKER, in documentation only (docs/**, root *.md): the strings "NEVER CHECKED",
@@ -40,6 +40,9 @@ PATH_RULES = [
     ("BACKLOG*", re.compile(r"(^|/)BACKLOG", re.I)),
     ("*licence-draft*", re.compile(r"licen[cs]e-draft", re.I)),
     ("*support-plan*", re.compile(r"support-plan", re.I)),
+    ("docs/compliance/", re.compile(r"(^|/)docs/compliance/", re.I)),
+    ("docs/legal/", re.compile(r"(^|/)docs/legal/", re.I)),
+    ("*no-ai-generated-deploys*", re.compile(r"no-ai-generated-deploys", re.I)),
 ]
 HOME_PATH = re.compile(r"(/Users/[A-Za-z0-9._-]+|/home/[a-z][a-z0-9_-]*/|[A-Za-z]:\\Users\\)")
 MARKERS = [("NEVER CHECKED", re.compile(r"NEVER CHECKED")),
@@ -210,6 +213,10 @@ def selftest() -> int:
     case("competitor path caught", {"docs/the-competitors.md": "x\n"}, 1, must="*competitor*")
     case("internal dir caught", {"docs/internal/notes.md": "x\n"}, 1, must="docs/internal/")
     case("backlog caught", {"BACKLOG.md": "x\n"}, 1, must="BACKLOG")
+    case("compliance dir caught", {"docs/compliance/gdpr.md": "x\n"}, 1, must="docs/compliance/")
+    case("legal dir caught", {"docs/legal/dpa-template.md": "x\n"}, 1, must="docs/legal/")
+    case("no-ai-generated-deploys caught", {"docs/no-ai-generated-deploys.md": "x\n"}, 1, must="no-ai-generated-deploys")
+    case("a file merely named legal is spared", {"docs/legal.md": "# Licence summary\n"}, 0)
     case("home path in code caught", {"app/y.py": "P = '/Users/someone/x'\n"}, 1, must="home directory")
     case("linux home path caught", {"docs/a.md": "see /home/someone/x\n"}, 1, must="home directory")
     case("marker in docs caught", {"docs/a.md": "status: NEVER CHECKED\n"}, 1, must="NEVER CHECKED")
