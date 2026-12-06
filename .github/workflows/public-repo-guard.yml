@@ -1,0 +1,31 @@
+name: public-repo-guard
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+      - name: Guard selftest (the guard must catch its planted defects)
+        run: python scripts/check_public_repo.py --selftest
+      - name: Every tracked file
+        run: python scripts/check_public_repo.py --tree
+      - name: What this push or pull request adds
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BASE_SHA:-}" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "no base commit to compare, the tree scan above is the whole check"; exit 0
+          fi
+          python scripts/check_public_repo.py --range "${BASE_SHA}..${HEAD_SHA}"

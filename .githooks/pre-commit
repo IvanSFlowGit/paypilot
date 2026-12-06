@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Refuse a commit that would put secrets or internal material into this PUBLIC repository.
+# Two checks: gitleaks over the staged diff, and scripts/check_public_repo.py (see REPO_RULES.md).
+# Native hook, not the pre-commit framework: core.hooksPath already points at .githooks, and the
+# framework refuses to install when it is set. Fails CLOSED: a missing tool is a refusal, because a
+# guard that did not run reads exactly like a clean commit.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+PY=.venv/bin/python
+[ -x "$PY" ] || { echo "pre-commit: .venv missing, cannot verify; refusing" >&2; exit 1; }
+command -v gitleaks >/dev/null 2>&1 || { echo "pre-commit: gitleaks not installed (brew install gitleaks); refusing" >&2; exit 1; }
+fail=0
+gitleaks git --staged --no-banner --redact -c .gitleaks.toml >&2 || { echo "pre-commit: gitleaks found a secret" >&2; fail=1; }
+"$PY" scripts/check_public_repo.py --staged >&2 || { echo "pre-commit: public-repo guard refused (REPO_RULES.md)" >&2; fail=1; }
+exit "$fail"
