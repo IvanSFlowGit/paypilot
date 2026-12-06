@@ -845,6 +845,25 @@ class Store:
             )
             self._conn.commit()
 
+    def record_card_update(self, invoice_id: str, event_id: str, event_type: str) -> bool:
+        """Note that a payment method change arrived while this invoice was open. True the first time.
+
+        Evidence only: a row in ``events`` under ``<event id>:<invoice id>`` (the bare event id is the
+        webhook's own dedupe row and carries no invoice). Nothing about the card or the person is kept.
+        """
+        if not event_id:
+            return False
+        return self.mark_event_seen(f"{event_id}:{invoice_id}", event_type, invoice_id)
+
+    def card_updates_for(self, invoice_id: str) -> list[dict]:
+        """The payment method change events recorded against one invoice, oldest first."""
+        rows = self._conn.execute(
+            "SELECT event_type, received_at FROM events WHERE tenant_id = ? AND invoice_id = ? "
+            "AND event_type IN ('payment_method.attached', 'customer.updated') ORDER BY received_at, event_id",
+            (self.tenant_id, invoice_id),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def transitions_for(self, invoice_id: str) -> list[dict]:
         rows = self._conn.execute(
             "SELECT * FROM transitions WHERE tenant_id = ? AND invoice_id = ? ORDER BY id",

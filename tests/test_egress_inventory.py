@@ -7,7 +7,8 @@ code, and fails when the answer changes without somebody deciding it should.
   A new one in a new file fails until it is reviewed and added here.
 * The Gmail surface is pinned to the exact methods and paths it uses. None of them sends mail.
 * The IMAP surface is pinned to the verbs it uses. Nothing here sends mail either.
-* The Stripe surface is one call, and it mints a link; it moves no money.
+* The Stripe surface is two calls: one mints a link, one reads an invoice's status at approval time.
+  Neither moves money, and the link is the only write.
 * With default settings a recovery run opens no socket at all.
 
 Read docs/what-paypilot-touches.md for the client-facing version.
@@ -61,7 +62,7 @@ EXPECTED = {
     "app/mailer.py": {"httpx.post": 1},
     "app/mercury_client.py": {"urllib.request.Request": 1, "urllib.request.urlopen": 1},
     "app/nodes.py": {"ChatOpenAI": 1},
-    "app/stripe_client.py": {"stripe.billing_portal.Session.create": 1},
+    "app/stripe_client.py": {"stripe.billing_portal.Session.create": 1, "stripe.Invoice.retrieve": 1},
 }
 
 #: Hosts written as constants in app/. Four are egress; the rest are pages, fixtures or CSP entries.
@@ -83,7 +84,7 @@ NON_EGRESS_HOSTS = {
 }
 #: Reached through an SDK or a per-tenant setting, so the host is not a constant here.
 IMPLICIT = {
-    "api.stripe.com": "stripe SDK, one call: billing_portal.Session.create",
+    "api.stripe.com": "stripe SDK, two calls: billing_portal.Session.create, Invoice.retrieve (read)",
     "api.openai.com": "LangChain ChatOpenAI, only when LLM drafting is switched on",
     "<tenant imap host>": "IMAP APPEND/SEARCH/FETCH/STORE of PayPilot's own drafts",
     "<aspsp host>": "bank seam, read-only, off unless a provider is configured",

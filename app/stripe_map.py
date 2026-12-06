@@ -350,6 +350,39 @@ def stripe_event_to_failure(event: dict) -> dict:
     }
 
 
+#: Stripe events that report a CUSTOMER changing the payment method on their account. Read from
+#: docs.stripe.com/api/events/types and /billing/subscriptions/webhooks on 2026-12-06.
+#: ``payment_method.automatically_updated`` (the card network refreshing details) and
+#: ``payment_method.updated`` (the merchant's own API call) are deliberately not here: neither is a
+#: customer updating a card.
+CARD_UPDATE_EVENT_TYPES = ("payment_method.attached", "customer.updated")
+
+
+def stripe_card_update(event: dict) -> dict | None:
+    """The customer whose payment method changed, or None when this event is not that.
+
+    ``payment_method.attached`` is a new payment method attached to a customer. ``customer.updated``
+    fires for ANY customer property, so it only counts when ``previous_attributes`` shows the default
+    payment method changed (the Customer Portal does that). Only the customer id and the event type
+    are returned: no name, email or card detail from the payload is read.
+    """
+    event_type = event.get("type") or ""
+    data = event.get("data") or {}
+    obj = data.get("object") or {}
+    if event_type == "payment_method.attached":
+        customer = obj.get("customer")
+    elif event_type == "customer.updated":
+        prev_settings = (data.get("previous_attributes") or {}).get("invoice_settings") or {}
+        if "default_payment_method" not in prev_settings:
+            return None
+        customer = obj.get("id")
+    else:
+        return None
+    if not isinstance(customer, str) or not customer:
+        return None
+    return {"stripe_customer_id": customer, "event_type": event_type}
+
+
 def stripe_closing_event(event: dict) -> dict:
     """Map a loop-closing Stripe event to what the state machine needs.
 

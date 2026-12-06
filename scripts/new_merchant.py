@@ -183,7 +183,8 @@ App `{m['app']}`, volume `{m['volume']}`, region lhr. Approvals go to
    live host back.
 3. In the merchant's Stripe dashboard add a webhook endpoint
    `{base}/webhooks/stripe` for `invoice.payment_failed`, `invoice.paid`,
-   `invoice.payment_succeeded` and `customer.subscription.deleted`. Its signing
+   `invoice.payment_succeeded`, `customer.subscription.deleted`, `payment_method.attached`
+   and `customer.updated` (the last two only record that a customer changed a card). Its signing
    secret is the `STRIPE_WEBHOOK_SECRET` from step 1.
 4. `python3 scripts/new_merchant.py stage {m['slug']} test`, then
    `ppmerchant {m['slug']}` again. Sending is now on for {m['test_recipient']} and

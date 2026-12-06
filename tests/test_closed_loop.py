@@ -270,13 +270,15 @@ def test_dispatch_acknowledges_an_unhandled_type(no_key, isolated_store):
     assert result["reason"] == "unhandled_event_type"
 
 
-def test_handled_event_types_covers_the_four_loop_events():
-    """The exact set to subscribe a Stripe destination to."""
+def test_handled_event_types_is_the_exact_subscription_list():
+    """The exact set to subscribe a Stripe destination to: four loop events, two card-change events."""
     assert loop.HANDLED_EVENT_TYPES == {
         "invoice.payment_failed",
         "invoice.paid",
         "invoice.payment_succeeded",
         "customer.subscription.deleted",
+        "payment_method.attached",
+        "customer.updated",
     }
 
 

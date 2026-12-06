@@ -87,11 +87,13 @@ curl https://<your-app>/health          # {"status":"ok"}
 Stripe Dashboard > Developers > Webhooks > **Add endpoint**.
 
 - URL: `https://<your-app>/webhooks/stripe`
-- Subscribe to **exactly these four events**:
+- Subscribe to **exactly these six events**:
   - `invoice.payment_failed` - opens a recovery
   - `invoice.paid` - closes it as recovered
   - `invoice.payment_succeeded` - closes it as recovered
   - `customer.subscription.deleted` - closes it as churn
+  - `payment_method.attached` - records that the customer added a payment method (evidence only)
+  - `customer.updated` - records that the customer's default payment method changed (evidence only)
 
 Miss `invoice.payment_failed` and Failed Payment Helper never learns an invoice failed, so
 every closing event arrives for an invoice it has no record of. Miss the closing

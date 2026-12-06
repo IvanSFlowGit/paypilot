@@ -140,12 +140,12 @@ def test_the_real_repo_fly_toml_still_matches_what_the_generator_rewrites(nm):
     assert cfg["app"] == "paypilot-acme"
 
 
-def test_the_runbook_names_the_webhook_url_and_all_four_events(nm, tmp_path):
+def test_the_runbook_names_the_webhook_url_and_all_six_events(nm, tmp_path):
     _init(nm)
     rb = (tmp_path / "clients" / "paypilot-acme" / "RUNBOOK.md").read_text()
     assert "https://paypilot-acme.fly.dev/webhooks/stripe" in rb
     for ev in ("invoice.payment_failed", "invoice.paid", "invoice.payment_succeeded",
-               "customer.subscription.deleted"):
+               "customer.subscription.deleted", "payment_method.attached", "customer.updated"):
         assert ev in rb
 
 

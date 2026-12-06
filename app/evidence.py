@@ -7,8 +7,10 @@ The export is a read of rows PayPilot already wrote: the failure, the approval r
 decision, the message ledger and the state transitions. Each entry carries the timestamp the row
 holds and the table it came from. Nothing is inferred or back-filled.
 
-What it will not do is assert something it never observed. PayPilot subscribes to no event that says a
-card was updated, so ``not_observed`` lists it instead of the timeline implying it. The payment that
+What it will not do is assert something it never observed. A payment method change is recorded only when a
+Stripe event reporting one arrived while the invoice was open (``payment_method.attached``, or
+``customer.updated`` with the default payment method changed). With none received, ``not_observed``
+lists it instead of the timeline implying it. The payment that
 closed the invoice is evidence of money arriving, and nothing more.
 
 No address or name leaves: the recipient is reduced to its domain and the email text to its SHA-256,
@@ -25,9 +27,11 @@ from app.audit import audit_security_event, get_audit_log
 
 NOT_OBSERVED = (
     {"item": "card_updated",
-     "reason": "PayPilot subscribes to no event that reports a payment method change. The invoice "
-               "being paid is recorded as state_recovered; whether the customer changed a card or "
-               "Stripe retried an unchanged one is not known to this system."},
+     "reason": "No payment method change event has been received for this invoice's customer. Either "
+               "none happened, or the Stripe destination is not subscribed to payment_method.attached "
+               "and customer.updated, so none could arrive. The invoice being paid is recorded as "
+               "state_recovered; whether the customer changed a card or Stripe retried an unchanged "
+               "one is not known to this system."},
 )
 
 
@@ -71,6 +75,11 @@ def export_for_invoice(store, invoice_id: str, *, record_audit: bool = True) -> 
                     "source": "messages", "channel": m["channel"],
                     "provider_message_id": m["provider_message_id"], "attempt": m["attempt"],
                 })
+        for c in store.card_updates_for(invoice_id):
+            timeline.append({
+                "at": c["received_at"], "kind": "card_updated", "source": "events",
+                "event_type": c["event_type"],
+            })
         for t in store.transitions_for(invoice_id):
             timeline.append({
                 "at": t["at"], "kind": f"state_{t['to_state']}", "source": "transitions",
@@ -82,8 +91,9 @@ def export_for_invoice(store, invoice_id: str, *, record_audit: bool = True) -> 
                 "recovered_amount_minor": failure["recovered_amount_minor"],
             })
     timeline.sort(key=lambda e: e["at"])
+    seen_card = any(e["kind"] == "card_updated" for e in timeline)
     export = {"invoice_id": invoice_id, "found": failure is not None, "timeline": timeline,
-              "not_observed": [dict(g) for g in NOT_OBSERVED]}
+              "not_observed": [dict(g) for g in NOT_OBSERVED if not (seen_card and g["item"] == "card_updated")]}
     export["sha256"] = digest_of(export)
     if record_audit and failure is not None:
         _record(invoice_id, export)

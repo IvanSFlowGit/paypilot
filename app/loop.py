@@ -50,6 +50,8 @@ from app.store import (
 )
 from app.stripe_client import recovery_link
 from app.stripe_map import (
+    CARD_UPDATE_EVENT_TYPES,
+    stripe_card_update,
     stripe_closing_event,
     stripe_event_to_failure,
     stripe_event_to_internal,
@@ -60,6 +62,8 @@ EVENT_PAYMENT_FAILED = "invoice.payment_failed"
 EVENT_INVOICE_PAID = "invoice.paid"
 EVENT_PAYMENT_SUCCEEDED = "invoice.payment_succeeded"
 EVENT_SUBSCRIPTION_DELETED = "customer.subscription.deleted"
+EVENT_PAYMENT_METHOD_ATTACHED = "payment_method.attached"
+EVENT_CUSTOMER_UPDATED = "customer.updated"
 
 #: The exact set to subscribe the Stripe webhook destination to. Anything else
 #: is acknowledged with a 200 and dropped.
@@ -69,6 +73,8 @@ HANDLED_EVENT_TYPES = frozenset(
         EVENT_INVOICE_PAID,
         EVENT_PAYMENT_SUCCEEDED,
         EVENT_SUBSCRIPTION_DELETED,
+        EVENT_PAYMENT_METHOD_ATTACHED,
+        EVENT_CUSTOMER_UPDATED,
     }
 )
 
@@ -479,6 +485,23 @@ def handle_recovery(event: dict, store=None) -> dict:
     }
 
 
+def handle_card_updated(event: dict, store) -> dict:
+    """Record, as evidence only, that a customer with an open failure changed their payment method.
+
+    It changes no state and sends nothing. One row per open invoice of that customer, written under
+    ``<event id>:<invoice id>`` so a redelivery adds nothing. Only ids and the time received are kept.
+    """
+    change = stripe_card_update(event)
+    if change is None:
+        return {"handled": False, "reason": "not_a_card_update", "type": event.get("type")}
+    open_rows = store.open_failures(stripe_customer_id=change["stripe_customer_id"])
+    if not open_rows:
+        return {"handled": False, "reason": "no_open_failures"}
+    recorded = [r["invoice_id"] for r in open_rows
+                if store.record_card_update(r["invoice_id"], event.get("id") or "", change["event_type"])]
+    return {"handled": True, "recorded_for": recorded, "type": change["event_type"]}
+
+
 def handle_churn(event: dict, store=None) -> dict:
     """Close every still-open invoice for a cancelled subscription as churn."""
     store = store or get_store()
@@ -531,4 +554,9 @@ def handle_event(event: dict, store=None) -> dict:
         return handle_recovery(event, store)
     if event_type == EVENT_SUBSCRIPTION_DELETED:
         return handle_churn(event, store)
+    if event_type in CARD_UPDATE_EVENT_TYPES:
+        if store is None:
+            # Never the default tenant: evidence for a customer must land in that customer's own ledger.
+            return {"handled": False, "reason": "no_tenant_store"}
+        return handle_card_updated(event, store)
     return {"handled": False, "reason": "unhandled_event_type", "type": event_type}

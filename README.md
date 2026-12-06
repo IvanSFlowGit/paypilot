@@ -254,6 +254,8 @@ invoice.payment_failed  ->  record  ->  strategy  ->  portal link  ->  email
                                                                         |
         invoice.paid / payment_succeeded  ->  recovered  <---------------+
         customer.subscription.deleted     ->  churned
+        payment_method.attached /
+        customer.updated (default card)   ->  evidence row only, no state change
 ```
 
 Per-invoice state machine: `failed -> messaged -> clicked -> recovered |
