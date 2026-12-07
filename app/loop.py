@@ -498,7 +498,8 @@ def handle_card_updated(event: dict, store) -> dict:
     if not open_rows:
         return {"handled": False, "reason": "no_open_failures"}
     recorded = [r["invoice_id"] for r in open_rows
-                if store.record_card_update(r["invoice_id"], event.get("id") or "", change["event_type"])]
+                if store.record_card_update(r["invoice_id"], event.get("id") or "", change["event_type"],
+                                         event.get("created"))]
     return {"handled": True, "recorded_for": recorded, "type": change["event_type"]}
 
 

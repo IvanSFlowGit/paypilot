@@ -33,9 +33,10 @@ FAILED = {"id": "evt_f1", "type": "invoice.payment_failed",
                               "metadata": {"paypilot_customer_id": "cust_001"}}}}
 
 
-def _attached(customer="cus_XYZ", evt="evt_pm1"):
+def _attached(customer="cus_XYZ", evt="evt_pm1", created=1796000000):
     # Carries card details and a name and email on purpose: none of it may be stored.
-    return {"id": evt, "type": "payment_method.attached",
+    # SYNTHETIC. `created` is Stripe's own Unix timestamp of the event (docs.stripe.com/api/events/object).
+    return {"id": evt, "type": "payment_method.attached", **({"created": created} if created is not None else {}),
             "data": {"object": {"id": "pm_NEW", "object": "payment_method", "customer": customer,
                                 "type": "card",
                                 "billing_details": {"name": "Jane Cardholder", "email": "jane@card.test"},
@@ -140,3 +141,65 @@ def test_the_subscription_list_is_exactly_the_documented_events():
 def test_without_an_explicit_tenant_store_nothing_is_recorded_and_no_default_tenant_is_touched():
     result = loop.handle_event(_attached(), None)
     assert result == {"handled": False, "reason": "no_tenant_store"}
+
+
+# -- B1: Stripe's own event time, beside the time we received it ------------------------------------------
+import sqlite3  # noqa: E402
+from datetime import UTC, datetime  # noqa: E402
+
+from app.store import Store  # noqa: E402
+
+
+def _entry(store):
+    ev = evidence.export_for_invoice(store, "in_1", record_audit=False)
+    return next(e for e in ev["timeline"] if e["kind"] == "card_updated")
+
+
+def test_the_export_carries_stripes_event_time_as_well_as_the_time_we_received_it(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_attached(created=1796000000), isolated_store)
+    e = _entry(isolated_store)
+    assert e["stripe_event_at"] == datetime.fromtimestamp(1796000000, UTC).isoformat(timespec="seconds")
+    assert e["at"] != e["stripe_event_at"], "received time and Stripe's time are two different facts"
+
+
+def test_an_event_with_no_created_field_says_none_rather_than_inventing_one(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_attached(created=None), isolated_store)
+    assert _entry(isolated_store)["stripe_event_at"] is None
+
+
+@pytest.mark.parametrize("bad", [True, False, -5, 0, "1796000000", 1.5, 10**13, None])
+def test_a_created_value_that_is_not_a_plausible_unix_time_is_not_stored(isolated_store, bad):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    ev = _attached(created=None)
+    ev["created"] = bad
+    loop.handle_event(ev, isolated_store)
+    assert _entry(isolated_store)["stripe_event_at"] is None
+
+
+def test_stripes_time_is_part_of_what_the_digest_covers(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_attached(created=1796000000), isolated_store)
+    before = evidence.export_for_invoice(isolated_store, "in_1", record_audit=False)["sha256"]
+    isolated_store._conn.execute("UPDATE events SET stripe_created_at = ? WHERE event_id LIKE 'evt_pm1:%'",
+                                 ("2026-01-01T00:00:00+00:00",))
+    isolated_store._conn.commit()
+    after = evidence.export_for_invoice(isolated_store, "in_1", record_audit=False)["sha256"]
+    assert before != after, "changing Stripe's recorded time must change the digest of the export"
+
+
+def test_a_database_made_before_the_column_existed_is_upgraded_in_place(tmp_path):
+    path = tmp_path / "old.db"
+    s1 = Store(path)
+    s1.mark_event_seen("evt_old", "invoice.payment_failed", "in_9")
+    s1.close() if hasattr(s1, "close") else None
+    c = sqlite3.connect(path)
+    c.execute("ALTER TABLE events DROP COLUMN stripe_created_at")
+    c.commit()
+    assert "stripe_created_at" not in {r[1] for r in c.execute("PRAGMA table_info(events)")}
+    c.close()
+    s2 = Store(path)
+    cols = {r[1] for r in s2._conn.execute("PRAGMA table_info(events)")}
+    assert "stripe_created_at" in cols
+    assert s2._conn.execute("SELECT COUNT(*) FROM events WHERE event_id = 'evt_old'").fetchone()[0] == 1

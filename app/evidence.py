@@ -79,6 +79,9 @@ def export_for_invoice(store, invoice_id: str, *, record_audit: bool = True) -> 
             timeline.append({
                 "at": c["received_at"], "kind": "card_updated", "source": "events",
                 "event_type": c["event_type"],
+                # Stripe's own time for the event; "at" above is when WE received it. None when Stripe's
+                # event carried no usable time, never a guess.
+                "stripe_event_at": c["stripe_created_at"],
             })
         for t in store.transitions_for(invoice_id):
             timeline.append({

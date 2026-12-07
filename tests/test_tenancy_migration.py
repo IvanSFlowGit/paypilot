@@ -195,10 +195,12 @@ def _build_legacy(path: Path) -> None:
     conn.close()
 
 
-def _rows(path: Path, table: str, *, drop_tenant: bool) -> list[tuple]:
+def _rows(path: Path, table: str, *, drop_tenant: bool, only: list[str] | None = None) -> list[tuple]:
     conn = sqlite3.connect(path)
     cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
     keep = [c for c in cols if not (drop_tenant and c == "tenant_id")]
+    if only is not None:
+        keep = list(only)
     order = {"failures": "invoice_id", "events": "event_id"}.get(table, "id")
     rows = conn.execute(
         f"SELECT {', '.join(keep)} FROM {table} ORDER BY {order}"
@@ -267,10 +269,18 @@ def test_the_migrated_rows_match_the_legacy_rows_column_for_column(legacy, monke
     migration's own hash. Every column except tenant_id, every row, in order."""
     before = {t: _rows(legacy, t, drop_tenant=False) for t in LEGACY_TABLES}
     assert all(before[t] for t in LEGACY_TABLES), "the fixture must hold rows in every table"
+    # Compare the columns the LEGACY table had. A column added to the schema since (events.stripe_created_at)
+    # is not a legacy column; it must arrive empty, which is asserted below rather than ignored.
+    legacy_cols = {}
+    c0 = sqlite3.connect(legacy)
+    for t in LEGACY_TABLES:
+        legacy_cols[t] = [r[1] for r in c0.execute(f"PRAGMA table_info({t})") if r[1] != "tenant_id"]
+    c0.close()
     assert _run(monkeypatch, MIGRATED_TENANT) == migrate_tenancy.EXIT_MIGRATED
     conn = sqlite3.connect(legacy)
+    assert conn.execute("SELECT COUNT(*) FROM events WHERE stripe_created_at IS NOT NULL").fetchone()[0] == 0
     for table in LEGACY_TABLES:
-        assert _rows(legacy, table, drop_tenant=True) == [
+        assert _rows(legacy, table, drop_tenant=True, only=legacy_cols[table]) == [
             tuple(row) for row in before[table]
         ], f"{table} changed in migration"
         assert conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == len(before[table])

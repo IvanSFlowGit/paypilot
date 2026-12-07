@@ -210,6 +210,9 @@ CREATE TABLE IF NOT EXISTS {name} (
     event_type   TEXT NOT NULL,
     invoice_id   TEXT,
     received_at  TEXT NOT NULL,
+    -- Stripe's own event time (the event's `created`, Unix seconds, stored as UTC ISO). NULL when the event
+    -- carried none or it was not a plausible time. Beside received_at, never instead of it.
+    stripe_created_at TEXT,
     PRIMARY KEY (tenant_id, event_id)
 );""",
     "messages": """
@@ -345,6 +348,10 @@ def _apply_schema(conn: sqlite3.Connection) -> None:
     """Create every table and index that does not yet exist. Idempotent."""
     for name in _TABLE_DDL:
         conn.execute(_TABLE_DDL[name].format(name=name))
+    # A database made before a column existed is not touched by CREATE IF NOT EXISTS. Add it, once.
+    ev_cols = {r[1] for r in conn.execute("PRAGMA table_info(events)")}
+    if "tenant_id" in ev_cols and "stripe_created_at" not in ev_cols:
+        conn.execute("ALTER TABLE events ADD COLUMN stripe_created_at TEXT")
     for statement in _INDEX_DDL:
         conn.execute(statement)
 
@@ -383,6 +390,17 @@ def early_paid_key(invoice_id: str) -> str:
     or collide with it.
     """
     return f"{EARLY_PAID_EVENT_TYPE}:{invoice_id}"
+
+
+def _stripe_time(created) -> str | None:
+    """Stripe's event `created` (Unix seconds) as UTC ISO, or None when it is not a plausible time.
+
+    bool is an int in Python, so it is refused by name; a string, a float, zero, a negative and anything
+    past the year 2200 are refused too. A wrong time recorded as Stripe's would be worse than none.
+    """
+    if isinstance(created, bool) or not isinstance(created, int) or not (0 < created < 7_258_118_400):
+        return None
+    return datetime.fromtimestamp(created, UTC).isoformat(timespec="seconds")
 
 
 def _now() -> str:
@@ -583,7 +601,8 @@ class Store:
             )
             self._conn.commit()
 
-    def mark_event_seen(self, event_id: str, event_type: str, invoice_id: str | None = None) -> bool:
+    def mark_event_seen(self, event_id: str, event_type: str, invoice_id: str | None = None,
+                        stripe_created: int | None = None) -> bool:
         """Record a Stripe event id; return True only the first time.
 
         The caller treats a False as "already handled, replay the ack and do
@@ -605,8 +624,8 @@ class Store:
         with self._lock:
             cur = self._conn.execute(
                 "INSERT OR IGNORE INTO events (tenant_id, event_id, event_type, invoice_id, "
-                "received_at) VALUES (?, ?, ?, ?, ?)",
-                (self.tenant_id, event_id, event_type, invoice_id, _now()),
+                "received_at, stripe_created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                (self.tenant_id, event_id, event_type, invoice_id, _now(), _stripe_time(stripe_created)),
             )
             self._conn.commit()
             return cur.rowcount == 1
@@ -845,7 +864,8 @@ class Store:
             )
             self._conn.commit()
 
-    def record_card_update(self, invoice_id: str, event_id: str, event_type: str) -> bool:
+    def record_card_update(self, invoice_id: str, event_id: str, event_type: str,
+                           stripe_created: int | None = None) -> bool:
         """Note that a payment method change arrived while this invoice was open. True the first time.
 
         Evidence only: a row in ``events`` under ``<event id>:<invoice id>`` (the bare event id is the
@@ -853,12 +873,12 @@ class Store:
         """
         if not event_id:
             return False
-        return self.mark_event_seen(f"{event_id}:{invoice_id}", event_type, invoice_id)
+        return self.mark_event_seen(f"{event_id}:{invoice_id}", event_type, invoice_id, stripe_created)
 
     def card_updates_for(self, invoice_id: str) -> list[dict]:
         """The payment method change events recorded against one invoice, oldest first."""
         rows = self._conn.execute(
-            "SELECT event_type, received_at FROM events WHERE tenant_id = ? AND invoice_id = ? "
+            "SELECT event_type, received_at, stripe_created_at FROM events WHERE tenant_id = ? AND invoice_id = ? "
             "AND event_type IN ('payment_method.attached', 'customer.updated') ORDER BY received_at, event_id",
             (self.tenant_id, invoice_id),
         ).fetchall()
