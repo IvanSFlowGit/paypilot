@@ -686,6 +686,28 @@ def render_page(approval: dict | None, token: str, *, notice: str | None = None)
     return _PAGE.format(content=head + details + actions)
 
 
+# What the approver reads when the live Stripe re-read finds the invoice closed. Plain words, and it says
+# the thing that matters most: nothing was sent. The generic "the situation changed" told them neither.
+CLOSED_NOTICE = {
+    "paid": "Not sent: this invoice is already paid at Stripe. Nothing was sent",
+    "void": "Not sent: this invoice is already cancelled (void) at Stripe. Nothing was sent",
+    "uncollectible": "Not sent: this invoice is already closed at Stripe (marked uncollectible). "
+                     "Nothing was sent",
+}
+
+
+def notice_for(result: dict) -> str:
+    """The line shown to the approver for a decision result. Specific only where the reason is known."""
+    outcome = result.get("outcome", "")
+    if outcome == "blocked":
+        reason = result.get("reason") or ""
+        if reason.startswith("invoice_") and reason.endswith("_at_stripe"):
+            status = reason[len("invoice_"):-len("_at_stripe")]
+            if status in CLOSED_NOTICE:
+                return CLOSED_NOTICE[status]
+    return OUTCOME_NOTICE.get(outcome, "Done")
+
+
 OUTCOME_NOTICE = {
     "sent": "Sent",
     "skipped": "Skipped. Nothing was sent",

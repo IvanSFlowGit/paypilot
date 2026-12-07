@@ -13,6 +13,9 @@ import pytest
 from app import approval, loop, stripe_client
 from tests.test_approval import _approval_link, _customer_mails, _event
 from tests.test_approval import (
+    client as _upstream_client,  # noqa: F401  (imported fixture, wrapped below)
+)
+from tests.test_approval import (
     mail as _upstream_mail,  # noqa: F401  (imported fixture, wrapped below)
 )
 
@@ -20,6 +23,11 @@ from tests.test_approval import (
 @pytest.fixture(name="mail")
 def _mail(_upstream_mail):  # noqa: F811
     return _upstream_mail
+
+
+@pytest.fixture(name="client")
+def _client(_upstream_client):  # noqa: F811
+    return _upstream_client
 
 
 class _Invoice:
@@ -121,3 +129,50 @@ def test_without_a_stripe_key_the_live_read_is_skipped_and_local_checks_still_ap
     _, aid, token = _approval_link(mail)
 
     assert approval.decide(aid, token, "approve", isolated_store)["outcome"] == "sent"
+
+
+# -- B2: what the approver SEES when the live re-read finds the invoice closed -----------------------------
+_FORM = {"content-type": "application/x-www-form-urlencoded"}
+
+
+@pytest.mark.parametrize(("status", "plain"), [
+    ("paid", "already paid"),
+    ("void", "already cancelled"),
+    ("uncollectible", "already closed"),
+])
+def test_the_approver_is_told_plainly_the_invoice_is_closed_and_nothing_was_sent(
+        mail, isolated_store, client, monkeypatch, status, plain):
+    """SYNTHETIC Stripe. The page must name the fact, not the generic 'situation changed'."""
+    loop.handle_payment_failed(_event(), isolated_store)
+    _, aid, token = _approval_link(mail)
+    _stripe_says(monkeypatch, status)
+
+    r = client.post(f"/approve/{aid}", content=f"t={token}&action=approve", headers=_FORM)
+
+    assert r.status_code == 200
+    assert plain in r.text.lower(), f"page must say the invoice is {plain}"
+    assert "nothing was sent" in r.text.lower()
+    assert "the situation changed" not in r.text, "the generic notice hides the actual reason"
+    assert _customer_mails(mail) == []
+
+
+def test_a_blocked_outcome_for_any_other_reason_keeps_the_generic_notice(
+        mail, isolated_store, client, monkeypatch):
+    """The specific wording is for closed invoices only; other blocks must not be mislabelled 'paid'."""
+    loop.handle_payment_failed(_event(), isolated_store)
+    _, aid, token = _approval_link(mail)
+    monkeypatch.setattr(approval, "_recheck_before_sending", lambda *_a, **_k: "suppressed_since_request")
+
+    r = client.post(f"/approve/{aid}", content=f"t={token}&action=approve", headers=_FORM)
+
+    assert "the situation changed" in r.text
+    assert "already paid" not in r.text.lower()
+
+
+def test_notice_for_maps_every_closed_status_and_nothing_else():
+    for status in sorted(stripe_client.CLOSED_INVOICE_STATUSES):
+        n = approval.notice_for({"outcome": "blocked", "reason": f"invoice_{status}_at_stripe"})
+        assert "Nothing was sent" in n and "situation changed" not in n, status
+    assert approval.notice_for({"outcome": "blocked", "reason": "x"}) == approval.OUTCOME_NOTICE["blocked"]
+    assert approval.notice_for({"outcome": "sent"}) == approval.OUTCOME_NOTICE["sent"]
+    assert approval.notice_for({"outcome": "never_heard_of_it"}) == "Done"

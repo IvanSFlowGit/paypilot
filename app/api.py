@@ -1144,7 +1144,7 @@ async def approve_decide(approval_id: int, request: Request) -> HTMLResponse:
         )
     result = approval.decide(approval_id, token, action, store)
     found = approval.view(approval_id, token, store)
-    notice = approval.OUTCOME_NOTICE.get(result["outcome"], "Done")
+    notice = approval.notice_for(result)
     code = 200 if result["outcome"] != "invalid" else 404
     return HTMLResponse(
         approval.render_page(found, token, notice=notice),
