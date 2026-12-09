@@ -116,8 +116,8 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
     if step == "reminder":
         return (
             f"Reminder: {amount} due on {due}",
-            f"Hi {greeting.strip()},\n\nJust a reminder that the balance of {amount} is due on {due}.\n\n"
-            f"You can pay here: {link}",
+            f"Hi {greeting.strip()},\n\nThe balance of {amount} is due on {due}. "
+            f"You can pay by card here, no account needed: {link}",
         )
     if consequence is None or not consequence.strip():
         raise ValueError("consequence: the notice needs one sentence saying what happens next")
@@ -138,7 +138,7 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
     return (
         f"Last reminder: {amount} due today",
         f"Hi {greeting.strip()},\n\nThe balance of {amount} is due today. {sentence}\n\n"
-        f"You can pay here: {link}",
+        f"You can pay by card here, no account needed: {link}",
     )
 
 

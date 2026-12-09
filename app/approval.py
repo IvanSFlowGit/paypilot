@@ -273,7 +273,7 @@ def touch_label(subject: str) -> str:
 
 def compose_request_email(*, recipient, subject, body, invoice_id, expires_at, url) -> str:
     return (
-        "PayPilot drafted a payment recovery email. Nothing has been sent, and "
+        "Failed Payment Helper drafted a payment recovery email. Nothing has been sent, and "
         "nothing will be sent until you approve it.\n\n"
         f"To: {recipient}\n"
         f"Subject: {subject}\n"
@@ -345,6 +345,8 @@ def _recheck_before_sending(approval: dict, store) -> str | None:
 
 
 HOLD_UNREADABLE = "invoice_status_unreadable"
+# Invoices entered by hand or from a CSV (app.invoice_chase): unknown to Stripe, no failure row.
+HAND_ENTERED = ("manual-", "csv-")
 
 
 def _live_invoice_blocker(approval: dict, store) -> str | None:
@@ -356,6 +358,9 @@ def _live_invoice_blocker(approval: dict, store) -> str | None:
     """
     from app import stripe_client
 
+    # Asking Stripe about a hand-entered invoice reads as "unreadable" and holds the send for good.
+    if approval["invoice_id"].startswith(HAND_ENTERED):
+        return None
     try:
         status = stripe_client.read_invoice_status(
             approval["invoice_id"], tenant_config.config_of(store))
@@ -504,8 +509,10 @@ def _decide_after_claim(approval_id: int, approval: dict, store) -> dict:
         # The mail has left. Record that FIRST: if the state transition below fails, the approval
         # must still read as sent, never as failed (the outer handler only fails APPROVED rows).
         store.resolve_approval(approval_id, A_SENT, only_from=(A_APPROVED,))
-        store.transition(approval["invoice_id"], STATE_MESSAGED,
-                         reason="dunning_email_sent_after_approval")
+        # A hand-entered invoice has no failure row to move; the send is already on record.
+        if not approval["invoice_id"].startswith(HAND_ENTERED):
+            store.transition(approval["invoice_id"], STATE_MESSAGED,
+                             reason="dunning_email_sent_after_approval")
         return {"ok": True, "outcome": "sent"}
     if result["status"] == STATUS_DRY_RUN:
         store.resolve_approval(approval_id, A_FAILED, by="system", error="dry_run",

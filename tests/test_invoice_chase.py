@@ -147,8 +147,8 @@ def test_money_from_minor_units():
 def test_reminder_wording_is_the_planned_wording():
     subject, body = chase.compose("reminder", rec(), greeting="Sam", link=LINK)
     assert subject == "Reminder: $583.26 due on 12 December"
-    assert body == ("Hi Sam,\n\nJust a reminder that the balance of $583.26 is due on 12 December.\n\n"
-                    f"You can pay here: {LINK}")
+    assert body == ("Hi Sam,\n\nThe balance of $583.26 is due on 12 December. "
+                    f"You can pay by card here, no account needed: {LINK}")
 
 
 def test_notice_carries_the_operators_sentence_and_the_link():
@@ -161,7 +161,7 @@ def test_notice_carries_the_operators_sentence_and_the_link():
 
 def test_a_missing_full_stop_is_added_never_left_off():
     _, body = chase.compose("notice", rec(), greeting="Sam", link=LINK, consequence="The site comes back once it is paid")
-    assert "once it is paid.\n\nYou can pay here" in body
+    assert "once it is paid.\n\nYou can pay by card here" in body
     _, body = chase.compose("notice", rec(), greeting="Sam", link=LINK, consequence="Paid already?")
     assert "Paid already?\n\n" in body
 
@@ -269,3 +269,36 @@ def test_the_final_step_goes_through_the_approver_and_mails_the_payer_nothing(mo
     assert out["status"] == "pending_approval"
     assert all(RECIPIENT not in p["to"] for p in sent)
     assert any(APPROVER in p["to"] for p in sent)
+
+
+def test_a_hand_entered_invoice_is_never_looked_up_at_stripe(monkeypatch):
+    from app import approval, stripe_client
+
+    def boom(*a, **k):
+        raise stripe_client.InvoiceStatusUnreadable("not_a_stripe_invoice")
+
+    monkeypatch.setattr(stripe_client, "read_invoice_status", boom)
+    store = get_store()
+    assert approval._live_invoice_blocker({"invoice_id": "manual-INV-1-reminder"}, store) is None
+    assert approval._live_invoice_blocker({"invoice_id": "csv-INV-1-notice"}, store) is None
+    assert approval._live_invoice_blocker({"invoice_id": "in_123"}, store) == approval.HOLD_UNREADABLE
+
+
+def test_pressing_send_on_a_hand_entered_invoice_mails_the_payer_once(monkeypatch):
+    from app import approval
+
+    monkeypatch.setenv("PAYPILOT_SEND_EMAIL", "1")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("PAYPILOT_ALLOWED_RECIPIENTS", RECIPIENT)
+    monkeypatch.setenv("PAYPILOT_APPROVER_EMAILS", APPROVER)
+    monkeypatch.setenv("PAYPILOT_PUBLIC_BASE_URL", BASE)
+    monkeypatch.setenv("PAYPILOT_ALLOWED_LINK_HOSTS", "pay.example.test")
+    sent: list[dict] = []
+    monkeypatch.setattr("httpx.post", lambda url, json=None, headers=None, timeout=None: (sent.append(json), _Resp())[1])
+    store = get_store()
+    out = chase.request_approval_for(rec(), "reminder", recipient=RECIPIENT, greeting="Sam",
+                                     link=LINK, store=store)
+    token = sent[0]["text"].split("?t=")[1].split()[0]
+    result = approval.decide(out["approval_id"], token, "approve", store)
+    assert result["outcome"] == "sent"
+    assert [p["to"] for p in sent].count([RECIPIENT]) == 1
