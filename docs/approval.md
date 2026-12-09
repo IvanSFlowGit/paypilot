@@ -236,3 +236,14 @@ the first of: its IMAP settings, a read-only Gmail token (`gmail_client_id`, `gm
 `ms_refresh_token`), written with the usual write-only secret rotation. The Gmail token is separate from
 the draft-approval token on purpose: that one has a wider scope, which the read-only reader refuses.
 A tenant with none of these is not watched.
+
+## Approving on the hosted app
+
+`scripts/hosted_chase.sh` opens one invoice-chase approval on the Fly machine, so the link in the approver's email points at the public base URL and works from any device. It takes the same flags as `scripts/invoice_chase.py`. The payer is mailed nothing from the script: the approver presses Send or Skip on the hosted page.
+
+```
+sh scripts/hosted_chase.sh --invoice-no INV-7 --amount 583.26 --currency usd --due 2026-12-12 \
+  --today 2026-12-09 --greeting Sam --link https://buy.stripe.com/x --recipient payer@example.com
+```
+
+The machine needs these as Fly secrets, set by the operator with `flyctl secrets set`: `PAYPILOT_PUBLIC_BASE_URL`, `PAYPILOT_APPROVER_EMAILS`, `PAYPILOT_APPROVAL_MODE=email`, `PAYPILOT_SEND_EMAIL=1`, `PAYPILOT_ALLOWED_RECIPIENTS`, `PAYPILOT_ALLOWED_LINK_HOSTS`, `PAYPILOT_FROM_EMAIL`, `PAYPILOT_CUSTOMER_SALT` and `RESEND_API_KEY`. The script checks by name that the machine sees all of them and creates nothing if one is missing.
