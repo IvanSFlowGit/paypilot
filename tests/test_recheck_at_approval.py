@@ -176,3 +176,53 @@ def test_notice_for_maps_every_closed_status_and_nothing_else():
     assert approval.notice_for({"outcome": "blocked", "reason": "x"}) == approval.OUTCOME_NOTICE["blocked"]
     assert approval.notice_for({"outcome": "sent"}) == approval.OUTCOME_NOTICE["sent"]
     assert approval.notice_for({"outcome": "never_heard_of_it"}) == "Done"
+
+
+def test_an_invoice_paid_after_the_read_and_before_the_send_is_mailed_once_then_closed_by_the_webhook(
+        mail, isolated_store, monkeypatch):
+    """KNOWN RESIDUAL WINDOW, pinned so it is stated rather than assumed away.
+
+    The status read happens immediately before the send but is not part of it: a payment that lands in
+    between cannot be seen. The cost is one stale "update your card" email, never a charge. The
+    ``invoice.paid`` webhook then closes the invoice as recovered and nothing further is sent. SYNTHETIC:
+    Stripe's read is faked to flip to ``paid`` the moment it has answered ``open``.
+    """
+    loop.handle_payment_failed(_event(), isolated_store)
+    _, aid, token = _approval_link(mail)
+    fake = _stripe_says(monkeypatch, "open")
+    inner = fake.Invoice.retrieve
+
+    def read_then_get_paid(invoice_id, **kw):
+        answer = inner(invoice_id, **kw)
+        fake.Invoice.behaviour = "paid"
+        return answer
+
+    monkeypatch.setattr(fake.Invoice, "retrieve", read_then_get_paid)
+
+    result = approval.decide(aid, token, "approve", isolated_store)
+
+    assert result["outcome"] == "sent", "the window is real: the read said open, so the mail goes"
+    assert len(_customer_mails(mail)) == 1
+    assert fake.Invoice.calls == ["in_1"], "one read, not two"
+
+    paid = {"id": "evt_paid_late", "type": "invoice.paid",
+            "data": {"object": {"object": "invoice", "id": "in_1", "customer": "cus_XYZ",
+                                "amount_paid": 4900, "currency": "eur"}}}
+    loop.handle_event(paid, isolated_store)
+
+    assert isolated_store.get_failure("in_1")["state"] == "recovered"
+    assert len(_customer_mails(mail)) == 1, "the late webhook closes it and sends nothing more"
+
+
+def test_a_second_approve_tap_after_the_invoice_is_paid_sends_nothing(mail, isolated_store, monkeypatch):
+    """The other half of the window: once Stripe reports paid, a repeat tap cannot mail the customer."""
+    loop.handle_payment_failed(_event(), isolated_store)
+    _, aid, token = _approval_link(mail)
+    _stripe_says(monkeypatch, "open")
+    assert approval.decide(aid, token, "approve", isolated_store)["outcome"] == "sent"
+    _stripe_says(monkeypatch, "paid")
+
+    again = approval.decide(aid, token, "approve", isolated_store)
+
+    assert again["ok"] is False
+    assert len(_customer_mails(mail)) == 1
