@@ -2000,11 +2000,13 @@ def _signature_required() -> bool:
 
 @app.post("/webhooks/stripe", responses={400: {"description": "Invalid signature or payload"}})
 async def stripe_webhook(request: Request):
-    """Accept the four Stripe events that drive the recovery loop.
+    """Accept the six Stripe events the recovery loop uses.
 
     ``invoice.payment_failed`` opens a recovery; ``invoice.paid`` /
     ``invoice.payment_succeeded`` close it as recovered; and
-    ``customer.subscription.deleted`` closes it as churn. Anything else is
+    ``customer.subscription.deleted`` closes it as churn.
+    ``payment_method.attached`` and ``customer.updated`` (a changed default
+    payment method) are recorded as evidence only. Anything else is
     acknowledged with a 200 so Stripe stops redelivering it.
 
     Signature handling fails closed: a present-but-invalid signature is always a
@@ -2012,7 +2014,7 @@ async def stripe_webhook(request: Request):
     signing secret is a 400 too rather than a silently trusted request.
 
     Point a Stripe webhook destination (or ``stripe listen --forward-to``) at
-    this route, subscribed to those four event types.
+    this route, subscribed to those six event types.
     """
     payload = await request.body()
     ctx = _legacy_ctx("stripe")
