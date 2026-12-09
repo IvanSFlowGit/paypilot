@@ -38,6 +38,7 @@ from app.graph import run_recovery
 from app.mailer import STATUS_SENT, send_dunning_email
 from app.safety import message_violations
 from app.store import (
+    ABSENT,
     STATE_CHURNED,
     STATE_FAILED,
     STATE_MESSAGED,
@@ -499,7 +500,8 @@ def handle_card_updated(event: dict, store) -> dict:
         return {"handled": False, "reason": "no_open_failures"}
     recorded = [r["invoice_id"] for r in open_rows
                 if store.record_card_update(r["invoice_id"], event.get("id") or "", change["event_type"],
-                                         event.get("created"))]
+                                         event.get("created"),
+                                         event["request"] if "request" in event else ABSENT)]
     return {"handled": True, "recorded_for": recorded, "type": change["event_type"]}
 
 

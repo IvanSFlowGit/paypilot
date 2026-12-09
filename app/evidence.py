@@ -82,6 +82,11 @@ def export_for_invoice(store, invoice_id: str, *, record_audit: bool = True) -> 
                 # Stripe's own time for the event; "at" above is when WE received it. None when Stripe's
                 # event carried no usable time, never a guess.
                 "stripe_event_at": c["stripe_created_at"],
+                # The event's own `request`, whole: the API call that caused it (id, idempotency key), or null
+                # (Stripe sets none for some changes, e.g. from the Customer Portal). present=False means the
+                # event had no request key at all. What each value means is NOT asserted here.
+                "stripe_request_present": c["stripe_request"] is not None,
+                "stripe_request": json.loads(c["stripe_request"]) if c["stripe_request"] is not None else None,
             })
         for t in store.transitions_for(invoice_id):
             timeline.append({

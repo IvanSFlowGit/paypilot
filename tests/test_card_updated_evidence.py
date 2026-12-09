@@ -203,3 +203,69 @@ def test_a_database_made_before_the_column_existed_is_upgraded_in_place(tmp_path
     cols = {r[1] for r in s2._conn.execute("PRAGMA table_info(events)")}
     assert "stripe_created_at" in cols
     assert s2._conn.execute("SELECT COUNT(*) FROM events WHERE event_id = 'evt_old'").fetchone()[0] == 1
+
+
+# --- the event's own `request` field, kept whole -------------------------------------------------------
+# Stripe documents `request` as nullable. Three different facts must stay three different values:
+# a request object, a request set to null, and no request key at all.
+
+def _with_request(ev, value=None, present=True):
+    if present:
+        ev["request"] = value
+    return ev
+
+
+def test_a_request_object_is_kept_whole_not_reduced_to_its_id(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    req = {"id": "req_ABC", "idempotency_key": "idem-123"}
+    loop.handle_event(_with_request(_attached(), req), isolated_store)
+    e = _entry(isolated_store)
+    assert e["stripe_request_present"] is True
+    assert e["stripe_request"] == req
+
+
+def test_a_null_request_is_recorded_as_null_and_not_as_absent(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_with_request(_attached(), None), isolated_store)
+    e = _entry(isolated_store)
+    assert e["stripe_request_present"] is True and e["stripe_request"] is None
+
+
+def test_an_event_with_no_request_key_is_recorded_as_absent_not_as_null(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_with_request(_attached(), present=False), isolated_store)
+    e = _entry(isolated_store)
+    assert e["stripe_request_present"] is False and e["stripe_request"] is None
+
+
+def test_an_oversized_request_is_replaced_by_a_marker_never_cut_mid_json(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_with_request(_attached(), {"id": "req_1", "blob": "x" * 5000}), isolated_store)
+    e = _entry(isolated_store)
+    assert e["stripe_request"] == {"too_large": e["stripe_request"]["too_large"]}
+    assert e["stripe_request"]["too_large"] > 1000
+
+
+def test_the_request_is_part_of_what_the_digest_covers(isolated_store):
+    loop.handle_payment_failed(FAILED, isolated_store)
+    loop.handle_event(_with_request(_attached(), {"id": "req_1"}), isolated_store)
+    before = evidence.export_for_invoice(isolated_store, "in_1", record_audit=False)["sha256"]
+    isolated_store._conn.execute("UPDATE events SET stripe_request = ? WHERE event_id LIKE 'evt_pm1:%'",
+                                 ('{"id": "req_2"}',))
+    isolated_store._conn.commit()
+    after = evidence.export_for_invoice(isolated_store, "in_1", record_audit=False)["sha256"]
+    assert before != after
+
+
+def test_a_database_made_before_the_request_column_is_upgraded_in_place(tmp_path):
+    path = tmp_path / "old2.db"
+    s1 = Store(path)
+    s1.mark_event_seen("evt_old", "invoice.payment_failed", "in_9")
+    c = sqlite3.connect(path)
+    c.execute("ALTER TABLE events DROP COLUMN stripe_request")
+    c.commit()
+    assert "stripe_request" not in {r[1] for r in c.execute("PRAGMA table_info(events)")}
+    c.close()
+    s2 = Store(path)
+    assert "stripe_request" in {r[1] for r in s2._conn.execute("PRAGMA table_info(events)")}
+    assert s2._conn.execute("SELECT stripe_request FROM events WHERE event_id = 'evt_old'").fetchone()[0] is None

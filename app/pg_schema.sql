@@ -60,10 +60,12 @@ CREATE TABLE IF NOT EXISTS events (
     invoice_id   TEXT,
     received_at  TEXT NOT NULL,
     stripe_created_at TEXT,
+    stripe_request TEXT,
     PRIMARY KEY (tenant_id, event_id)
 );
 -- A database made before this column existed: CREATE IF NOT EXISTS leaves it out, so add it once.
 ALTER TABLE events ADD COLUMN IF NOT EXISTS stripe_created_at TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS stripe_request TEXT;
 
 CREATE TABLE IF NOT EXISTS messages (
     id                   BIGSERIAL PRIMARY KEY,

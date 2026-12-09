@@ -40,6 +40,7 @@ singleton, so tests can monkeypatch the seam the same way they patch
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import sqlite3
@@ -213,6 +214,9 @@ CREATE TABLE IF NOT EXISTS {name} (
     -- Stripe's own event time (the event's `created`, Unix seconds, stored as UTC ISO). NULL when the event
     -- carried none or it was not a plausible time. Beside received_at, never instead of it.
     stripe_created_at TEXT,
+    -- The event's own `request` field as JSON text, whole. NULL means the event carried no `request` key at
+    -- all; the text 'null' means it carried one and Stripe set it to null. Those are different facts.
+    stripe_request TEXT,
     PRIMARY KEY (tenant_id, event_id)
 );""",
     "messages": """
@@ -352,6 +356,8 @@ def _apply_schema(conn: sqlite3.Connection) -> None:
     ev_cols = {r[1] for r in conn.execute("PRAGMA table_info(events)")}
     if "tenant_id" in ev_cols and "stripe_created_at" not in ev_cols:
         conn.execute("ALTER TABLE events ADD COLUMN stripe_created_at TEXT")
+    if "tenant_id" in ev_cols and "stripe_request" not in ev_cols:
+        conn.execute("ALTER TABLE events ADD COLUMN stripe_request TEXT")
     for statement in _INDEX_DDL:
         conn.execute(statement)
 
@@ -390,6 +396,29 @@ def early_paid_key(invoice_id: str) -> str:
     or collide with it.
     """
     return f"{EARLY_PAID_EVENT_TYPE}:{invoice_id}"
+
+
+#: Marks "the event had no request key" apart from a request of None. Never stored.
+ABSENT = object()
+_REQUEST_MAX = 1000
+
+
+def _stripe_request(value) -> str | None:
+    """The event's ``request`` as JSON text, whole. None for ABSENT (no key); 'null' for a null request.
+
+    Stripe documents it as nullable: a change made from the Customer Portal or the Dashboard may carry
+    none. Kept whole so what each path sends can be read, not inferred from one id. An object too large
+    to be a request is replaced by a marker saying so, never cut mid-JSON.
+    """
+    if value is ABSENT:
+        return None
+    try:
+        text = json.dumps(value, sort_keys=True)
+    except (TypeError, ValueError):
+        return json.dumps({"unstorable": type(value).__name__})
+    if len(text) > _REQUEST_MAX:
+        return json.dumps({"too_large": len(text)})
+    return text
 
 
 def _stripe_time(created) -> str | None:
@@ -602,7 +631,7 @@ class Store:
             self._conn.commit()
 
     def mark_event_seen(self, event_id: str, event_type: str, invoice_id: str | None = None,
-                        stripe_created: int | None = None) -> bool:
+                        stripe_created: int | None = None, stripe_request=ABSENT) -> bool:
         """Record a Stripe event id; return True only the first time.
 
         The caller treats a False as "already handled, replay the ack and do
@@ -624,8 +653,9 @@ class Store:
         with self._lock:
             cur = self._conn.execute(
                 "INSERT OR IGNORE INTO events (tenant_id, event_id, event_type, invoice_id, "
-                "received_at, stripe_created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (self.tenant_id, event_id, event_type, invoice_id, _now(), _stripe_time(stripe_created)),
+                "received_at, stripe_created_at, stripe_request) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (self.tenant_id, event_id, event_type, invoice_id, _now(), _stripe_time(stripe_created),
+                 _stripe_request(stripe_request)),
             )
             self._conn.commit()
             return cur.rowcount == 1
@@ -865,7 +895,7 @@ class Store:
             self._conn.commit()
 
     def record_card_update(self, invoice_id: str, event_id: str, event_type: str,
-                           stripe_created: int | None = None) -> bool:
+                           stripe_created: int | None = None, stripe_request=ABSENT) -> bool:
         """Note that a payment method change arrived while this invoice was open. True the first time.
 
         Evidence only: a row in ``events`` under ``<event id>:<invoice id>`` (the bare event id is the
@@ -873,12 +903,13 @@ class Store:
         """
         if not event_id:
             return False
-        return self.mark_event_seen(f"{event_id}:{invoice_id}", event_type, invoice_id, stripe_created)
+        return self.mark_event_seen(f"{event_id}:{invoice_id}", event_type, invoice_id, stripe_created,
+                                    stripe_request)
 
     def card_updates_for(self, invoice_id: str) -> list[dict]:
         """The payment method change events recorded against one invoice, oldest first."""
         rows = self._conn.execute(
-            "SELECT event_type, received_at, stripe_created_at FROM events WHERE tenant_id = ? AND invoice_id = ? "
+            "SELECT event_type, received_at, stripe_created_at, stripe_request FROM events WHERE tenant_id = ? AND invoice_id = ? "
             "AND event_type IN ('payment_method.attached', 'customer.updated') ORDER BY received_at, event_id",
             (self.tenant_id, invoice_id),
         ).fetchall()

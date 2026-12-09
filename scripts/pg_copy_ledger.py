@@ -38,7 +38,7 @@ TABLES: dict[str, tuple[tuple[str, ...], str]] = {
                   "attempt_count", "failure_code", "state", "holdout", "recovered_amount_minor",
                   "failed_at", "updated_at", "recovered_at", "stripe_customer_id",
                   "subscription_id"), "tenant_id, invoice_id"),
-    "events": (("tenant_id", "event_id", "event_type", "invoice_id", "received_at", "stripe_created_at"),
+    "events": (("tenant_id", "event_id", "event_type", "invoice_id", "received_at", "stripe_created_at", "stripe_request"),
                "tenant_id, event_id"),
     "messages": (("id", "tenant_id", "invoice_id", "channel", "status", "provider_message_id",
                   "attempt", "error", "created_at", "sent_at"), "id"),
