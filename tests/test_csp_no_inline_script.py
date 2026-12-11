@@ -24,8 +24,8 @@ def test_no_served_page_carries_inline_script_or_event_handlers(page):
     assert "javascript:" not in text.lower(), f"{page.name}: javascript: URL"
 
 
-def test_the_script_the_index_loads_is_served_and_carries_no_inline_handlers():
-    assert re.search(r'<script src="/static/paypilot\.js"', (STATIC / "index.html").read_text(encoding="utf-8"))
+def test_the_script_the_card_page_loads_is_served_and_carries_no_inline_handlers():
+    assert re.search(r'<script src="/static/paypilot\.js"', (STATIC / "card-agent.html").read_text(encoding="utf-8"))
     js = (STATIC / "paypilot.js").read_text(encoding="utf-8")
     assert not re.search(r"\bon[a-z]+\s*=\s*[\"']", js), "an inline handler inside a JS template"
     assert "eval(" not in js and "new Function" not in js

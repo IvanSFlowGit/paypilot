@@ -20,7 +20,7 @@ rather than as three columns bolted onto `decision_audit`.
    Stripe webhook --> |                            |
    Recharge webhook ->|  app/api.py  (FastAPI)     |
    Chargebee webhook->|  23 published paths        |
-                      |  24 paths hidden from the  |
+                      |  25 paths hidden from the  |
    POST /decide ----->|  OpenAPI document          |
                       +-------------+--------------+
                                     |

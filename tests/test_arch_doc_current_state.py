@@ -209,9 +209,9 @@ def test_the_published_and_hidden_path_counts_are_what_the_document_says(doc, ap
     }
     hidden = every - published
     assert len(published) == 23, sorted(published)
-    assert len(hidden) == 24, sorted(hidden)  # the /admin router is counted separately (multi mode only)
+    assert len(hidden) == 25, sorted(hidden)  # the /admin router is counted separately (multi mode only)
     assert _states(doc, "23 published paths") or _states(doc, "23 paths")
-    assert _states(doc, "24 paths hidden") or _states(doc, "24 hidden")
+    assert _states(doc, "25 paths hidden") or _states(doc, "25 hidden")
 
 
 def test_the_commercially_load_bearing_routes_are_published(api_app):

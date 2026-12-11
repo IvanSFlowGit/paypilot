@@ -40,6 +40,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 INDEX = ROOT / "app" / "static" / "index.html"
+CARD = ROOT / "app" / "static" / "card-agent.html"
 LLMS = ROOT / "app" / "static" / "llms.txt"
 
 #: The FAQ. ``answer`` is used for the accordion and the JSON-LD; ``answer_long``
@@ -84,6 +85,7 @@ FAQ: tuple[dict[str, str], ...] = (
     },
     {
         "question": "How does Failed Payment Helper decide the retry strategy?",
+        "page": "card",
         "answer": (
             "A fixed rules table picks the retry step and timing from the failure reason, not the "
             "language model, so the same failure always gets the same answer. When the customer is "
@@ -105,6 +107,7 @@ FAQ: tuple[dict[str, str], ...] = (
     },
     {
         "question": "Does the live demo need an API key?",
+        "page": "card",
         "answer": (
             "No. The demo runs on written templates, so it is free and needs no signup. Using a "
             "language model for the wording is a separate setting that is off by default."
@@ -119,6 +122,7 @@ FAQ: tuple[dict[str, str], ...] = (
     },
     {
         "question": "Does Failed Payment Helper handle ACH returns as well as card declines?",
+        "page": "card",
         "answer": (
             "The dunning agent handles card and subscription charge failures: its tables "
             "are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper "
@@ -178,6 +182,7 @@ FAQ: tuple[dict[str, str], ...] = (
     },
     {
         "question": "How does Failed Payment Helper measure recovered revenue?",
+        "page": "card",
         "answer": (
             "Every response quantifies the amount at risk, the recovery likelihood, the "
             "expected recovered value, and the annual revenue at risk if the customer "
@@ -354,6 +359,7 @@ FAQ: tuple[dict[str, str], ...] = (
     },
     {
         "question": "Is every follow-up dunning email the same as the first?",
+        "page": "card",
         "answer": (
             "No. The second email is a short reminder and the email sent when the business's own "
             "cap is reached says plainly that it is the last one. It only says last when the cap "
@@ -477,11 +483,21 @@ FAQ: tuple[dict[str, str], ...] = (
 )
 
 
+def home_entries() -> tuple[dict[str, str], ...]:
+    """Everything not tagged for the card payment page: the homepage leads with the wholesale workflow."""
+    return tuple(e for e in FAQ if e.get("page") != "card")
+
+
+def card_entries() -> tuple[dict[str, str], ...]:
+    return tuple(e for e in FAQ if e.get("page") == "card")
+
+
 def long_answer(entry: dict[str, str]) -> str:
     return entry.get("answer_long", entry["answer"])
 
 
-def render_jsonld() -> str:
+def render_jsonld(entries=None) -> str:
+    entries = home_entries() if entries is None else entries
     lines = [
         '<script type="application/ld+json">',
         "{",
@@ -489,10 +505,10 @@ def render_jsonld() -> str:
         '  "@type": "FAQPage",',
         '  "mainEntity": [',
     ]
-    for index, entry in enumerate(FAQ):
+    for index, entry in enumerate(entries):
         name = json.dumps(entry["question"])
         text = json.dumps(entry["answer"])
-        comma = "" if index == len(FAQ) - 1 else ","
+        comma = "" if index == len(entries) - 1 else ","
         lines += [
             "    {",
             '      "@type": "Question",',
@@ -504,9 +520,10 @@ def render_jsonld() -> str:
     return "\n".join(lines)
 
 
-def render_accordion() -> str:
+def render_accordion(entries=None) -> str:
+    entries = home_entries() if entries is None else entries
     out = ['<div class="faq">']
-    for index, entry in enumerate(FAQ):
+    for index, entry in enumerate(entries):
         tag = "<details open>" if index == 0 else "<details>"
         out += [
             f"      {tag}",
@@ -536,7 +553,7 @@ _LD_BLOCK = re.compile(
 )
 
 
-def _replace_jsonld(html: str) -> str:
+def _replace_jsonld(html: str, entries=None) -> str:
     target = None
     for block in _LD_BLOCK.finditer(html):
         try:
@@ -549,10 +566,10 @@ def _replace_jsonld(html: str) -> str:
             target = block
     if target is None:
         raise SystemExit("could not find a parseable FAQPage JSON-LD block in index.html")
-    return html[: target.start()] + render_jsonld() + html[target.end() :]
+    return html[: target.start()] + render_jsonld(entries) + html[target.end() :]
 
 
-def _replace_accordion(html: str) -> str:
+def _replace_accordion(html: str, entries=None) -> str:
     start = html.find('<div class="faq">')
     if start == -1:
         raise SystemExit('could not find <div class="faq"> in index.html')
@@ -562,7 +579,7 @@ def _replace_accordion(html: str) -> str:
     closing = html.rfind("</div>", start, end)
     if closing == -1:
         raise SystemExit("could not find the end of the faq div")
-    return html[:start] + render_accordion() + html[closing + len("</div>") :]
+    return html[:start] + render_accordion(entries) + html[closing + len("</div>") :]
 
 
 def _replace_llms(text: str) -> str:
@@ -578,17 +595,22 @@ def rendered_index() -> str:
     return _replace_accordion(_replace_jsonld(INDEX.read_text(encoding="utf-8")))
 
 
+def rendered_card() -> str:
+    entries = card_entries()
+    return _replace_accordion(_replace_jsonld(CARD.read_text(encoding="utf-8"), entries), entries)
+
+
 def rendered_llms() -> str:
     return _replace_llms(LLMS.read_text(encoding="utf-8"))
 
 
 def main() -> int:
-    for path, text in ((INDEX, rendered_index()), (LLMS, rendered_llms())):
+    for path, text in ((INDEX, rendered_index()), (CARD, rendered_card()), (LLMS, rendered_llms())):
         before = path.read_text(encoding="utf-8")
         path.write_text(text, encoding="utf-8")
         state = "unchanged" if before == text else "updated"
         print(f"{state}: {path.relative_to(ROOT)} ({len(text)} chars)")
-    print(f"{len(FAQ)} questions across 3 surfaces")
+    print(f"{len(FAQ)} questions: {len(home_entries())} on the homepage, {len(card_entries())} on the card page, all in llms.txt")
     return 0
 
 

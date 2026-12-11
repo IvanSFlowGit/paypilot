@@ -85,23 +85,8 @@
     },
     {
       "@type": "Question",
-      "name": "How does Failed Payment Helper decide the retry strategy?",
-      "acceptedAnswer": { "@type": "Answer", "text": "A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so." }
-    },
-    {
-      "@type": "Question",
       "name": "What does Failed Payment Helper refuse to do?",
       "acceptedAnswer": { "@type": "Answer", "text": "It refuses to send a message unless sending is switched on, a person has approved it and the recipient is on an allowlist; an empty allowlist means nobody. A drafted message that carries a link it did not sanction, or anything shaped like a secret, is replaced with fixed copy, and a send that fails the same check is refused. It refuses to return a decision it could not record. Refusals are stored in separate places today, not in one ledger." }
-    },
-    {
-      "@type": "Question",
-      "name": "Does the live demo need an API key?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. The demo runs on written templates, so it is free and needs no signup. Using a language model for the wording is a separate setting that is off by default." }
-    },
-    {
-      "@type": "Question",
-      "name": "Does Failed Payment Helper handle ACH returns as well as card declines?",
-      "acceptedAnswer": { "@type": "Answer", "text": "The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH." }
     },
     {
       "@type": "Question",
@@ -117,11 +102,6 @@
       "@type": "Question",
       "name": "What technology does Failed Payment Helper use?",
       "acceptedAnswer": { "@type": "Answer", "text": "It is written in Python and runs as a web service. A set of automated tests and checks runs offline, with no model and no network." }
-    },
-    {
-      "@type": "Question",
-      "name": "How does Failed Payment Helper measure recovered revenue?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate." }
     },
     {
       "@type": "Question",
@@ -157,11 +137,6 @@
       "@type": "Question",
       "name": "Can Failed Payment Helper read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?",
       "acceptedAnswer": { "@type": "Answer", "text": "The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only Failed Payment Helper's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use." }
-    },
-    {
-      "@type": "Question",
-      "name": "Is every follow-up dunning email the same as the first?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. The second email is a short reminder and the email sent when the business's own cap is reached says plainly that it is the last one. It only says last when the cap makes that true, so a business that allows five emails does not get a false last reminder at three. Every failure code has its own wording at each step, and a customer name or plan that contains template braces falls back to a safe default instead of showing in the email. The copy is committed and read by a person, and a test grid of 640 synthetic cases checks every code at every step." }
     },
     {
       "@type": "Question",
@@ -369,9 +344,9 @@
   <header class="top">
     <div class="logo"><span class="mark">F</span> <span>Failed Payment Helper<small style="display:block;font-weight:500;font-size:12px;color:var(--ink)">Overdue wholesale invoices, human approved</small></span></div>
     <nav>
-      <a class="nav-dash" href="/report/sample">Dashboard</a>
-      <a href="#replies">Customer replies</a>
+      <a href="#how">How it works</a>
       <a href="/ach-returns">ACH returns</a>
+      <a href="/card-agent">Card payments agent</a>
       <a href="/refusals-sample">Refusals</a>
       <a href="/loadtest">Load test</a>
       <a href="/docs">API docs</a>
@@ -417,90 +392,9 @@
     </p>
   </section>
 
-  <section class="demo" id="try">
-    <div class="demo-head">
-      <div>
-        <h2>Live recovery demo</h2>
-        <p class="sub">Pick a customer and what went wrong, then run the agent. The panel on the right changes with each choice - try each reason to see the plan move.</p>
-      </div>
-    </div>
 
-    
 
-    <div class="grid">
-      <div class="card">
-        <h3>The failed payment</h3>
-        <label for="customer">Which customer?</label>
-        <select id="customer"><option value="" disabled selected>Loading customers...</option></select>
-        <label for="failure">What went wrong?</label>
-        <select id="failure">
-          <option value="card_expired">Card on file expired</option>
-          <option value="insufficient_funds">Declined - not enough funds</option>
-          <option value="generic_decline">Declined by the bank, no reason given</option>
-        </select>
-        <label for="attempt">Which dunning attempt?</label>
-        <select id="attempt">
-          <option value="1">1st attempt</option>
-          <option value="2">2nd attempt</option>
-          <option value="3">3rd attempt - escalates</option>
-        </select>
-        <p class="field-note" id="amountNote"></p>
-        <button class="btn primary run" id="runBtn">Run recovery agent</button>
-        <div class="flow" id="flow">
-          <span class="node" data-n="retrieve">retrieve_context</span>
-          <span class="node det" data-n="risk">assess_risk</span>
-          <span class="node" data-n="diagnose">diagnose_reason</span>
-          <span class="node det" data-n="strategy">choose_strategy</span>
-          <span class="node det" data-n="schedule">schedule_retry</span>
-          <span class="node" data-n="draft">draft_message</span>
-          <span class="node" data-n="finalize">finalize</span>
-        </div>
-      </div>
 
-      <div class="card out" id="out" role="status" aria-live="polite" aria-atomic="true">
-        <div class="empty" id="emptyState">
-          <div class="empty-inner">
-            <p>Run the agent to see the revenue at stake, a diagnosis, the strategy from the rules table, and a drafted email.</p>
-          </div>
-        </div>
-        <div id="result" style="display:none"></div>
-      </div>
-    </div>
-  </section>
-
-    <section class="demo" id="replies">
-    <h2>Customer replies</h2>
-    <p class="sub">When a customer answers a reminder, Failed Payment Helper reads the reply, checks any claim against the bank feed where one is connected, and drafts one reply for a person to approve. No model runs and nothing is sent. In this demo the bank feed is a choice you make.</p>
-    <div class="grid">
-      <div class="card">
-        <h3>The customer's reply</h3>
-        <label for="rmsg">Message</label>
-        <textarea id="rmsg" rows="5" maxlength="4000">I have already paid this invoice on 3 November, but I received another reminder today.</textarea>
-        <div class="samples" id="rsamples">
-          <button type="button" class="textbtn" data-m="I have already paid this invoice on 3 November, but I received another reminder today.">Already paid, reminded again</button>
-          <button type="button" class="textbtn" data-m="I paid last week but I was charged twice.">Paid, charged twice</button>
-          <button type="button" class="textbtn" data-m="Could I have more time? I will pay on 20 December.">Needs more time</button>
-          <button type="button" class="textbtn" data-m="Please stop emailing me about this.">Asks to stop</button>
-        </div>
-        <label for="rname">Customer first name</label>
-        <input id="rname" type="text" maxlength="40" value="Maria" autocomplete="off" />
-        <label for="rfeed">Bank feed in this demo</label>
-        <select id="rfeed">
-          <option value="not_connected">Not connected</option>
-          <option value="none">Connected, no matching payment</option>
-          <option value="pending">Matching payment, pending</option>
-          <option value="booked">Matching payment, booked</option>
-          <option value="partial">Matching payment, part of the amount</option>
-          <option value="unreachable">Connected, feed not reachable</option>
-        </select>
-        <p class="field-note">Invoice INV-1001, EUR 2,500.00, due 31 October 2026. Simulated.</p>
-        <button class="btn primary run" id="rrunBtn" type="button">Read the reply</button>
-      </div>
-      <div class="card out" id="rout" role="status" aria-live="polite" aria-atomic="true">
-        <div class="empty"><div class="empty-inner"><p>The reading, the payment check and the drafted reply appear here.</p></div></div>
-      </div>
-    </div>
-  </section>
 
 <section class="how" id="how">
     <h2>How it works</h2>
@@ -542,20 +436,8 @@
         <p>Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message.</p>
       </details>
       <details>
-        <summary>How does Failed Payment Helper decide the retry strategy?</summary>
-        <p>A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so.</p>
-      </details>
-      <details>
         <summary>What does Failed Payment Helper refuse to do?</summary>
         <p>It refuses to send a message unless sending is switched on, a person has approved it and the recipient is on an allowlist; an empty allowlist means nobody. A drafted message that carries a link it did not sanction, or anything shaped like a secret, is replaced with fixed copy, and a send that fails the same check is refused. It refuses to return a decision it could not record. Refusals are stored in separate places today, not in one ledger.</p>
-      </details>
-      <details>
-        <summary>Does the live demo need an API key?</summary>
-        <p>No. The demo runs on written templates, so it is free and needs no signup. Using a language model for the wording is a separate setting that is off by default.</p>
-      </details>
-      <details>
-        <summary>Does Failed Payment Helper handle ACH returns as well as card declines?</summary>
-        <p>The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH.</p>
       </details>
       <details>
         <summary>What is the ACH return-code decision table?</summary>
@@ -568,10 +450,6 @@
       <details>
         <summary>What technology does Failed Payment Helper use?</summary>
         <p>It is written in Python and runs as a web service. A set of automated tests and checks runs offline, with no model and no network.</p>
-      </details>
-      <details>
-        <summary>How does Failed Payment Helper measure recovered revenue?</summary>
-        <p>Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate.</p>
       </details>
       <details>
         <summary>Does Failed Payment Helper send emails on its own, and does it work with Gmail or Proton Mail?</summary>
@@ -600,10 +478,6 @@
       <details>
         <summary>Can Failed Payment Helper read Xero, QuickBooks, Sage, a bank feed or an Outlook mailbox?</summary>
         <p>The readers are built and have only run on invented data. Xero and Sage can be limited to read-only scopes, and the code refuses any write scope. QuickBooks Online has no read-only scope, so only Failed Payment Helper's own client keeps it read-only: it allows a single kind of GET request and refuses everything else. The Outlook reader asks for Mail.Read only and keeps a message only when it matches a known invoice. The bank feed reader parses a standard bank response offline and has no live connection. A signed data processing agreement and a per-client credential come before any live use.</p>
-      </details>
-      <details>
-        <summary>Is every follow-up dunning email the same as the first?</summary>
-        <p>No. The second email is a short reminder and the email sent when the business's own cap is reached says plainly that it is the last one. It only says last when the cap makes that true, so a business that allows five emails does not get a false last reminder at three. Every failure code has its own wording at each step, and a customer name or plan that contains template braces falls back to a safe default instead of showing in the email. The copy is committed and read by a person, and a test grid of 640 synthetic cases checks every code at every step.</p>
       </details>
       <details>
         <summary>Is Failed Payment Helper GDPR and SOC2-ready?</summary>
@@ -654,6 +528,5 @@
 
 </div>
 
-<script src="/static/paypilot.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Failed Payment Helper - card payment agent (separate)</title>
+<meta name="description" content="A separate agent for failed card payments: fixed rules pick the retry, a person approves every message. Not the wholesale invoice workflow." />
+<link rel="canonical" href="https://failedpaymenthelper.com/card-agent" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://failedpaymenthelper.com/card-agent" />
+<meta property="og:title" content="Failed Payment Helper - card payment agent (separate)" />
+<meta property="og:description" content="A separate agent for failed card payments: fixed rules pick the retry, a person approves every message. Not the wholesale invoice workflow." />
+<meta property="og:image" content="https://failedpaymenthelper.com/static/og.png" />
+<meta property="og:site_name" content="Failed Payment Helper" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Failed Payment Helper - card payment agent (separate)" />
+<meta name="twitter:description" content="A separate agent for failed card payments: fixed rules pick the retry, a person approves every message. Not the wholesale invoice workflow." />
+<meta name="twitter:image" content="https://failedpaymenthelper.com/static/og.png" />
+<meta name="author" content="Ivan Skachek" />
+<meta name="robots" content="index,follow" />
+<meta name="theme-color" content="#ffffff" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How does Failed Payment Helper decide the retry strategy?",
+      "acceptedAnswer": { "@type": "Answer", "text": "A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the live demo need an API key?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The demo runs on written templates, so it is free and needs no signup. Using a language model for the wording is a separate setting that is off by default." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Failed Payment Helper handle ACH returns as well as card declines?",
+      "acceptedAnswer": { "@type": "Answer", "text": "The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH." }
+    },
+    {
+      "@type": "Question",
+      "name": "How does Failed Payment Helper measure recovered revenue?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate." }
+    },
+    {
+      "@type": "Question",
+      "name": "Is every follow-up dunning email the same as the first?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. The second email is a short reminder and the email sent when the business's own cap is reached says plainly that it is the last one. It only says last when the cap makes that true, so a business that allows five emails does not get a false last reminder at three. Every failure code has its own wording at each step, and a customer name or plan that contains template braces falls back to a safe default instead of showing in the email. The copy is committed and read by a person, and a test grid of 640 synthetic cases checks every code at every step." }
+    }
+  ]
+}
+</script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #131c31;
+    --panel-2: #1a2540;
+    --line: #25324f;
+    --ink: #e7ecf6;
+    --muted: #9fb0cc;
+    --brand: #4f8cff;
+    --brand-2: #38e1b0;
+    --warn: #ffb454;
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0; gap: 14px 20px; flex-wrap: wrap;
+  }
+  .logo { display: flex; align-items: center; gap: 11px; font-weight: 700; font-size: 18px; white-space: nowrap; flex: 0 0 auto; line-height: 1.25; }
+  .logo .mark { flex: 0 0 auto; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--brand);
+    display: grid; place-items: center; color: #06122b; font-weight: 800;
+  }
+  .top nav { display: flex; gap: 6px; align-items: center; font-size: 14px; flex-wrap: wrap; flex: 1 1 auto; justify-content: flex-end; }
+  .top nav a {
+    font-weight: 600; font-size: 14px; color: var(--ink);
+    padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); white-space: nowrap;
+    background: var(--panel-2); transition: .15s;
+  }
+  .top nav a:hover { border-color: var(--brand); color: var(--ink); text-decoration: none; }
+  .top nav a.nav-dash { color: var(--brand); border-color: rgba(79,140,255,.45); }
+  .top nav a.nav-dash:hover { color: #06122b; background: var(--brand); border-color: transparent; }
+  .top nav a.nav-hire { color: var(--brand-2); border-color: rgba(56,225,176,.45); }
+  .top nav a.nav-hire:hover { color: #06122b; background: var(--brand-2); border-color: transparent; }
+
+  .hero { padding: 48px 0 26px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; color: var(--brand-2);
+    background: rgba(56,225,176,.09); border: 1px solid rgba(56,225,176,.25);
+    padding: 5px 12px; border-radius:2px; font-weight: 600; letter-spacing: .2px;
+  }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.08; margin: 18px 0 14px; letter-spacing: -.5px; }
+  h1 .grad { color:inherit; }
+  .lede { font-size: 18px; color: var(--muted); max-width: 726px; }
+  .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+  .btn {
+    font: inherit; font-weight: 600; font-size: 15px; cursor: pointer;
+    padding: 11px 18px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel-2); color: var(--ink); transition: .15s;
+  }
+  .btn:hover { border-color: var(--brand); }
+  .btn.primary { background: var(--brand); border-color: transparent; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn[disabled] { opacity: .55; cursor: progress; }
+
+  .stats { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 30px; color: var(--muted); font-size: 14px; }
+  .stats b { color: var(--ink); }
+
+  section.demo { padding: 30px 0 20px; }
+  .portfolio { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 20px; padding: 14px 18px; border: 1px solid rgba(56,225,176,.3); border-radius: 12px; background: var(--panel); }
+  .portfolio-num { font-size: 26px; font-weight: 800; color: var(--brand-2); letter-spacing: -.5px; }
+  .portfolio-label { color: var(--muted); font-size: 14px; }
+  .portfolio-eyebrow { flex: 0 0 100%; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+  .demo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h2 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 14.5px; margin: 0 0 20px; }
+
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 1000px) { .top nav { justify-content: flex-start; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card h3 { margin: 0 0 14px; font-size: 14px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px; }
+  select, input {
+    width: 100%; font: inherit; font-size: 15px; color: var(--ink);
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 9px; padding: 10px 12px;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--brand); }
+  a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--brand-2); outline-offset: 2px; border-radius: 6px;
+  }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .field-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .run { width: 100%; margin-top: 20px; }
+
+  .out { min-height: 340px; }
+  .out .empty { color: var(--muted); display: grid; place-items: center; min-height: 300px; text-align: center; font-size: 14.5px; }
+  .empty-inner { max-width: 300px; }
+  .empty-ic { font-size: 30px; margin-bottom: 10px; opacity: .85; }
+  .empty-inner p { margin: 0; line-height: 1.6; }
+  .block { border: 1px solid var(--line); border-radius: 11px; padding: 15px 16px; margin-bottom: 14px; background: var(--panel-2); }
+  .block .k { font-size: 11.5px; text-transform: uppercase; letter-spacing: .7px; color: var(--brand-2); font-weight: 700; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+  .block.diagnosis .k { color: var(--brand); }
+  .block.message .k { color: var(--warn); }
+  .block .v { font-size: 15px; white-space: pre-wrap; }
+  .block .v .disclosure { margin-top: 14px; padding-top: 11px; border-top: 1px dashed var(--line); font-size: 13px; color: var(--muted); font-style: italic; }
+  .strategy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 4px; }
+  .strategy-grid .cell .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .strategy-grid .cell .val { font-size: 15px; font-family: var(--mono); }
+  .strategy-grid .cell.wide { grid-column: 1 / -1; }
+  .strategy-grid .cell.wide .val { font-family: var(--sans); font-size: 14px; color: var(--ink); }
+  .chip { font-family: var(--mono); font-size: 12px; background: rgba(79,140,255,.13); border: 1px solid rgba(79,140,255,.3); color: var(--brand); padding: 2px 8px; border-radius: 6px; }
+  .block.impact { border-color: rgba(56,225,176,.35); background: var(--panel); }
+  .block.impact .k { color: var(--brand-2); }
+  .impact-hero { font-size: 30px; font-weight: 800; color: var(--brand-2); letter-spacing: -.5px; margin: 2px 0 14px; }
+  .impact-hero span { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .impact-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .impact-grid .cell .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .impact-grid .cell .val { font-size: 18px; font-family: var(--mono); margin-top: 2px; }
+  .impact-note { font-size: 11.5px; color: var(--muted); margin-top: 12px; font-style: italic; }
+  @media (max-width: 520px) { .impact-grid { grid-template-columns: 1fr; } }
+  .copy-btn { font: inherit; font-size: 11px; font-weight: 600; margin-left: auto; cursor: pointer; color: var(--warn); background: rgba(255,180,84,.1); border: 1px solid rgba(255,180,84,.3); padding: 2px 10px; border-radius: 6px; }
+  .copy-btn:hover { background: rgba(255,180,84,.2); }
+  .spinner { display: inline-block; width: 15px; height: 15px; border: 2px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .node { font-family: var(--mono); font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; transition: .2s; }
+  .node.active { color: var(--brand-2); border-color: var(--brand-2); background: rgba(56,225,176,.08); }
+  .node.det { border-style: dashed; }
+
+  section.how { padding: 40px 0; }
+  .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
+  @media (max-width: 780px) { .how-grid { grid-template-columns: 1fr; } }
+  .how-grid .card p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+  .how-grid .card .ic { font-size: 22px; }
+
+  .faq { display: grid; gap: 12px; margin-top: 18px; }
+  .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+  .faq summary { cursor: pointer; font-weight: 600; font-size: 15.5px; color: var(--ink); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--muted); font-weight: 700; }
+  .faq details[open] summary::after { content: "-"; }
+  .faq p { color: var(--muted); font-size: 14.5px; margin: 12px 0 0; }
+
+  .licence { color: var(--muted); font-size: 13px; margin-top: 10px; }
+  footer { border-top: 1px solid var(--line); margin-top: 30px; padding: 24px 0 40px; color: var(--muted); font-size: 13.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  code.inline { font-family: var(--mono); background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 5px; font-size: 13px; }
+</style>
+<link rel="stylesheet" href="/static/paypilot.css" />
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo"><span class="mark">F</span> <span>Failed Payment Helper<small style="display:block;font-weight:500;font-size:12px;color:var(--ink)">Card payment agent</small></span></div>
+    <nav>
+      <a href="/">Overdue invoices</a>
+      <a href="#replies">Customer replies</a>
+      <a href="/report/sample">Dashboard</a>
+      <a href="/ach-returns">ACH returns</a>
+      <a href="/refusals-sample">Refusals</a>
+      <a href="/docs">API docs</a>
+      <a href="/pricing">Pricing</a>
+      <a href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+  <section class="hero">
+    <span class="pill">A separate agent: failed card payments</span>
+    <h1>When a customer's card fails, this agent works out why and drafts the email</h1>
+    <p class="lede">
+      This is not the wholesale invoice workflow on the <a href="/">homepage</a>. It is a separate agent for failed card
+      payments, shown here as a live demo. A fixed rules table picks the next step, and you read and approve every email.
+      Nothing goes out until you do.
+    </p>
+  </section>
+  <section class="demo" id="try">
+    <div class="demo-head">
+      <div>
+        <h2>Live recovery demo</h2>
+        <p class="sub">Pick a customer and what went wrong, then run the agent. The panel on the right changes with each choice - try each reason to see the plan move.</p>
+      </div>
+    </div>
+
+    
+
+    <div class="grid">
+      <div class="card">
+        <h3>The failed payment</h3>
+        <label for="customer">Which customer?</label>
+        <select id="customer"><option value="" disabled selected>Loading customers...</option></select>
+        <label for="failure">What went wrong?</label>
+        <select id="failure">
+          <option value="card_expired">Card on file expired</option>
+          <option value="insufficient_funds">Declined - not enough funds</option>
+          <option value="generic_decline">Declined by the bank, no reason given</option>
+        </select>
+        <label for="attempt">Which dunning attempt?</label>
+        <select id="attempt">
+          <option value="1">1st attempt</option>
+          <option value="2">2nd attempt</option>
+          <option value="3">3rd attempt - escalates</option>
+        </select>
+        <p class="field-note" id="amountNote"></p>
+        <button class="btn primary run" id="runBtn">Run recovery agent</button>
+        <div class="flow" id="flow">
+          <span class="node" data-n="retrieve">retrieve_context</span>
+          <span class="node det" data-n="risk">assess_risk</span>
+          <span class="node" data-n="diagnose">diagnose_reason</span>
+          <span class="node det" data-n="strategy">choose_strategy</span>
+          <span class="node det" data-n="schedule">schedule_retry</span>
+          <span class="node" data-n="draft">draft_message</span>
+          <span class="node" data-n="finalize">finalize</span>
+        </div>
+      </div>
+
+      <div class="card out" id="out" role="status" aria-live="polite" aria-atomic="true">
+        <div class="empty" id="emptyState">
+          <div class="empty-inner">
+            <p>Run the agent to see the revenue at stake, a diagnosis, the strategy from the rules table, and a drafted email.</p>
+          </div>
+        </div>
+        <div id="result" style="display:none"></div>
+      </div>
+    </div>
+  </section>
+    <section class="demo" id="replies">
+    <h2>Customer replies</h2>
+    <p class="sub">When a customer answers a reminder, Failed Payment Helper reads the reply, checks any claim against the bank feed where one is connected, and drafts one reply for a person to approve. No model runs and nothing is sent. In this demo the bank feed is a choice you make.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>The customer's reply</h3>
+        <label for="rmsg">Message</label>
+        <textarea id="rmsg" rows="5" maxlength="4000">I have already paid this invoice on 3 November, but I received another reminder today.</textarea>
+        <div class="samples" id="rsamples">
+          <button type="button" class="textbtn" data-m="I have already paid this invoice on 3 November, but I received another reminder today.">Already paid, reminded again</button>
+          <button type="button" class="textbtn" data-m="I paid last week but I was charged twice.">Paid, charged twice</button>
+          <button type="button" class="textbtn" data-m="Could I have more time? I will pay on 20 December.">Needs more time</button>
+          <button type="button" class="textbtn" data-m="Please stop emailing me about this.">Asks to stop</button>
+        </div>
+        <label for="rname">Customer first name</label>
+        <input id="rname" type="text" maxlength="40" value="Maria" autocomplete="off" />
+        <label for="rfeed">Bank feed in this demo</label>
+        <select id="rfeed">
+          <option value="not_connected">Not connected</option>
+          <option value="none">Connected, no matching payment</option>
+          <option value="pending">Matching payment, pending</option>
+          <option value="booked">Matching payment, booked</option>
+          <option value="partial">Matching payment, part of the amount</option>
+          <option value="unreachable">Connected, feed not reachable</option>
+        </select>
+        <p class="field-note">Invoice INV-1001, EUR 2,500.00, due 31 October 2026. Simulated.</p>
+        <button class="btn primary run" id="rrunBtn" type="button">Read the reply</button>
+      </div>
+      <div class="card out" id="rout" role="status" aria-live="polite" aria-atomic="true">
+        <div class="empty"><div class="empty-inner"><p>The reading, the payment check and the drafted reply appear here.</p></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="how" id="faq">
+    <h2>FAQ</h2>
+    <p class="sub">Questions about the card payment agent.</p>
+    <div class="faq">
+      <details open>
+        <summary>How does Failed Payment Helper decide the retry strategy?</summary>
+        <p>A fixed rules table picks the retry step and timing from the failure reason, not the language model, so the same failure always gets the same answer. When the customer is likely to leave, retries come sooner. A reason the table does not list gets a safe default step, and the record says so.</p>
+      </details>
+      <details>
+        <summary>Does the live demo need an API key?</summary>
+        <p>No. The demo runs on written templates, so it is free and needs no signup. Using a language model for the wording is a separate setting that is off by default.</p>
+      </details>
+      <details>
+        <summary>Does Failed Payment Helper handle ACH returns as well as card declines?</summary>
+        <p>The dunning agent handles card and subscription charge failures: its tables are card decline codes and Recharge error types. ACH is separate. Failed Payment Helper publishes a deterministic decision table for returned ACH debits at /ach-returns, where 17 return codes sort into 5 decisions, and that table is not wired into the dunning agent. Saying Failed Payment Helper handles ACH would overstate it; it publishes a decision table for ACH.</p>
+      </details>
+      <details>
+        <summary>How does Failed Payment Helper measure recovered revenue?</summary>
+        <p>Every response quantifies the amount at risk, the recovery likelihood, the expected recovered value, and the annual revenue at risk if the customer churns. Recovery likelihood is an illustrative constant, not a measured rate.</p>
+      </details>
+      <details>
+        <summary>Is every follow-up dunning email the same as the first?</summary>
+        <p>No. The second email is a short reminder and the email sent when the business's own cap is reached says plainly that it is the last one. It only says last when the cap makes that true, so a business that allows five emails does not get a false last reminder at three. Every failure code has its own wording at each step, and a customer name or plan that contains template braces falls back to a safe default instead of showing in the email. The copy is committed and read by a person, and a test grid of 640 synthetic cases checks every code at every step.</p>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a> - no paying clients yet.</span>
+    <span><a href="/">Home</a> &middot; <a href="/pricing">Pricing</a> &middot; <a href="/terms">Terms</a> &middot; <a href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">GitHub</a></span>
+  </footer>
+
+</div>
+
+<script src="/static/paypilot.js" defer></script>
+</body>
+</html>

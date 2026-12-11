@@ -700,7 +700,7 @@ _CANONICAL_ORIGIN = "https://failedpaymenthelper.com"
 #: decision API stay answering on the old host, because links already sent to
 #: customers and processors point there and a redirect would break a POST.
 _LEGACY_REDIRECT_PATHS = frozenset(
-    {"/", "/pricing", "/terms", "/loadtest", "/ach-returns", "/refusals-sample",
+    {"/", "/pricing", "/terms", "/loadtest", "/ach-returns", "/refusals-sample", "/card-agent",
      "/llms.txt", "/llms-full.txt", "/sitemap.xml", "/robots.txt"}
 )
 
@@ -1013,6 +1013,12 @@ def indexnow_key() -> FileResponse:
 def pricing() -> FileResponse:
     """Performance-based pricing page (paid use via Streamflow Solutions)."""
     return FileResponse(_STATIC_DIR / "pricing.html")
+
+
+@app.get("/card-agent", include_in_schema=False)
+def card_agent() -> FileResponse:
+    """The failed card payment agent: live demo, customer replies demo and its FAQ, apart from the wholesale lead."""
+    return FileResponse(_STATIC_DIR / "card-agent.html")
 
 
 @app.get("/ach-returns", include_in_schema=False)

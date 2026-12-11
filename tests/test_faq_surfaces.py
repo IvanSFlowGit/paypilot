@@ -48,8 +48,8 @@ def _blocks(html: str) -> dict[str, dict]:
     return out
 
 
-def _jsonld_questions() -> list[tuple[str, str]]:
-    faq = _blocks(_index())["FAQPage"]
+def _jsonld_questions(path=None) -> list[tuple[str, str]]:
+    faq = _blocks((path or mod.INDEX).read_text(encoding="utf-8"))["FAQPage"]
     return [(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]]
 
 
@@ -74,8 +74,9 @@ def _llms_questions() -> list[str]:
 def test_control_every_surface_is_non_empty():
     """Without this the comparisons below pass on three empty lists."""
     assert len(mod.FAQ) >= 6
-    assert len(_jsonld_questions()) == len(mod.FAQ)
-    assert len(_accordion_questions()) == len(mod.FAQ)
+    assert len(_jsonld_questions()) == len(mod.home_entries())
+    assert len(_accordion_questions()) == len(mod.home_entries())
+    assert len(_jsonld_questions(mod.CARD)) == len(mod.card_entries()) > 0
     assert len(_llms_questions()) == len(mod.FAQ)
 
 
@@ -83,16 +84,21 @@ def test_committed_surfaces_match_the_source():
     assert _index() == mod.rendered_index(), (
         "app/static/index.html is stale: run python scripts/render_faq.py"
     )
+    assert mod.CARD.read_text(encoding="utf-8") == mod.rendered_card(), (
+        "app/static/card-agent.html is stale: run python scripts/render_faq.py"
+    )
     assert mod.LLMS.read_text(encoding="utf-8") == mod.rendered_llms(), (
         "app/static/llms.txt is stale: run python scripts/render_faq.py"
     )
 
 
 def test_the_question_set_and_its_order_is_identical_on_all_three():
-    expected = [entry["question"] for entry in mod.FAQ]
+    expected = [entry["question"] for entry in mod.home_entries()]
     assert [q for q, _ in _jsonld_questions()] == expected
     assert [q for q, _ in _accordion_questions()] == expected
-    for question, line in zip(expected, _llms_questions(), strict=True):
+    assert [q for q, _ in _jsonld_questions(mod.CARD)] == [e["question"] for e in mod.card_entries()]
+    every = [entry["question"] for entry in mod.FAQ]
+    for question, line in zip(every, _llms_questions(), strict=True):
         assert line.startswith(question), line[:90]
 
 
@@ -127,7 +133,7 @@ def test_rendering_twice_changes_nothing():
 def test_the_new_entries_make_the_honest_claim_about_ach():
     """PayPilot publishes a decision table for ACH; it does not handle ACH. The
     overstatement is the one a reader would make on their own."""
-    answers = {q: a for q, a in _jsonld_questions()}
+    answers = {q: a for q, a in _jsonld_questions(mod.CARD)}
     ach = next(a for q, a in answers.items() if "ACH returns as well as" in q)
     assert "not wired into the dunning agent" in ach
     assert "would overstate" in ach
