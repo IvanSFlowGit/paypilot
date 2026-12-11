@@ -4,13 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Failed Payment Helper - Pricing</title>
-<meta name="description" content="Failed Payment Helper's live demo is free. Running it against your real Stripe account is a platform fee scaled by your failed-payment volume plus a fee per recovered payment. Delivered via Streamflow Solutions." />
+<meta name="description" content="A platform fee plus a fee per recovered payment, both agreed up front. For overdue Net 30 and Net 60 invoices from a CSV, with you approving every follow-up." />
 <link rel="canonical" href="https://failedpaymenthelper.com/pricing" />
 <meta name="robots" content="index,follow" />
 <meta property="og:type" content="article" />
 <meta property="og:site_name" content="Failed Payment Helper" />
 <meta property="og:title" content="Failed Payment Helper - Pricing" />
-<meta property="og:description" content="Failed Payment Helper&#x27;s live demo is free. Running it against your real Stripe account is a platform fee scaled by your failed-payment volume plus a fee per recovered payment. Delivered via Streamflow Solutions." />
+<meta property="og:description" content="A platform fee plus a fee per recovered payment, both agreed up front. For overdue Net 30 and Net 60 invoices from a CSV, with you approving every follow-up." />
 <meta property="og:url" content="https://failedpaymenthelper.com/pricing" />
 <meta property="og:image" content="https://failedpaymenthelper.com/static/og.png" />
 <meta name="twitter:card" content="summary_large_image" />
@@ -19,7 +19,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Pricing",
-  "description": "Failed Payment Helper's live demo is free. Running it against your real Stripe account is a platform fee scaled by your failed-payment volume plus a fee per recovered payment. Delivered via Streamflow Solutions.",
+  "description": "A platform fee plus a fee per recovered payment, both agreed up front. For overdue Net 30 and Net 60 invoices from a CSV, with you approving every follow-up.",
   "url": "https://failedpaymenthelper.com/pricing",
   "inLanguage": "en",
   "dateModified": "2026-12-02",
@@ -94,55 +94,55 @@
   <header class="top">
     <a class="logo" href="/" style="color:var(--ink)"><span class="mark">F</span> Failed Payment Helper</a>
     <nav>
-      <a href="/">Demo</a>
+      <a href="/">Home</a>
+      <a href="/card-agent">Card payments agent</a>
       <a href="/terms">Terms</a>
-      <a href="https://streamflow.solutions" target="_blank" rel="noopener">Streamflow</a>
     </nav>
   </header>
 
   <span class="note">Portfolio project - and a working product</span>
   <h1>A platform fee, plus a fee <span class="grad">per recovered payment.</span></h1>
   <p class="lede">
-    The live demo is free forever, with no key and no signup. If you want Failed Payment Helper
-    running against your real Stripe account, recovering payments that would
-    otherwise churn, that is a paid engagement delivered through
-    <a href="https://streamflow.solutions" target="_blank" rel="noopener">Streamflow Solutions</a>.
+    For overdue Net 30 and Net 60 wholesale invoices, the way in is one CSV from one merchant,
+    with you approving every follow-up before it goes out.
   </p>
 
   <div class="card hero-price">
     <div class="big">Platform fee plus a fee per recovered payment <span>- both agreed up front</span></div>
     <p style="margin:6px 0 0;color:var(--muted)">
-      The platform fee scales with how many payments fail. The second fee is
-      charged only on a payment that was recovered, measured against a held-out
-      control group, so you and we can both recompute it from invoice ids. The
-      amounts are agreed with you up front and sized to your volumes. Book a call
-      and we will quote it.
+      The platform fee depends on how many invoices are chased. The second fee applies only to an
+      invoice that is paid after a follow-up. Both are written into your engagement before anything starts.
     </p>
-    <a class="btn" href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a scoping call</a>
-    <a class="btn ghost" href="/">See the live demo</a>
+    <a class="btn" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
+    <a class="btn ghost" href="/#how">How it works</a>
   </div>
 
   <h2>How it works</h2>
   <ul>
-    <li><b>Scoping call, then the Streamflow audit.</b> The call is to see whether Failed Payment Helper fits. Streamflow's own revenue leak audit is EUR 2,000 and takes four business days: written findings you keep, the leaks ranked by what they cost, and a fixed quote for anything worth building.</li>
-    <li><b>We set it live.</b> Failed Payment Helper connects to your billing, diagnoses each failed charge, schedules the right retry, and drafts the recovery message - so involuntary churn stops leaking revenue.</li>
-    <li><b>You pay a platform fee and a recovery fee.</b> The platform fee covers running Failed Payment Helper on your billing. The recovery fee applies only to a payment that comes back, and is measured against a held-out control group rather than argued about afterwards. Both are agreed in your engagement.</li>
+    <li><b>You send one CSV.</b> One export from one merchant. The columns are mapped once, and any row that cannot be read is reported by line number.</li>
+    <li><b>You get an ageing report.</b> How many invoices, and how much money, are not yet due or 1 to 7, 8 to 30, 31 to 60 and over 60 days late.</li>
+    <li><b>You approve every follow-up.</b> A reminder before the due date, a notice on it and a final note 14 days after. A dispute, a reply or a payment on its way stops them and hands that account to you.</li>
+    <li><b>You pay a platform fee and a recovery fee.</b> Both are agreed in your engagement.</li>
   </ul>
 
-  <h2>Why a recovery fee measured against a control group</h2>
+  <h2>How a recovered payment is counted</h2>
   <p style="color:var(--muted)">
-    Failed subscription payments are measurable money, and the usual dispute is
-    which of them would have been paid anyway. A held-out share of failures is
-    recorded and never messaged, so the recovery fee is billed against a measured
-    difference that either side can recompute. The holdout share is set per
-    deployment and is zero on the live demo, which carries no client traffic.
+    For overdue invoices, how a recovered payment is counted is written into the engagement before work
+    starts. The held-out comparison described below belongs to the separate card payment agent. It is not
+    part of the invoice follow-up.
+  </p>
+
+  <h2>Card payment agent: a fee measured against a control group</h2>
+  <p style="color:var(--muted)">
+    For failed card payments, the usual dispute is which of them would have been paid anyway. A held-out
+    share of failures is recorded and never messaged, so the recovery fee is billed against a measured
+    difference that either side can recompute. The held-out share is set per deployment and is zero on the
+    <a href="/card-agent">live demo</a>, which carries no client traffic.
   </p>
 
   <footer>
-    Failed Payment Helper is a portfolio project by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>,
-    offered as a product through <a href="https://streamflow.solutions" target="_blank" rel="noopener">Streamflow Solutions</a>.
-    See the <a href="/terms">Terms &amp; Conditions</a>. Questions?
-    <a href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a call</a>.
+    Failed Payment Helper is a portfolio project by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>.
+    See the <a href="/terms">Terms &amp; Conditions</a>. Questions? <a href="mailto:ivan@streamflow.solutions">ivan@streamflow.solutions</a>.
   </footer>
 </div>
 </body>
