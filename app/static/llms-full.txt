@@ -1,14 +1,25 @@
 # Failed Payment Helper
 
-> Failed payment recovery with fixed rules and human approval. For a failed subscription payment, a fixed rules table decides what happens next, a language model only writes the wording, every decision stores the rule that applied, and nothing is sent until a person approves it. When a recurring charge fails, Failed Payment Helper turns the `invoice.payment_failed` event into a diagnosis, a retry strategy, a schedule and a drafted dunning email in a single API call.
+> Overdue invoice follow-up for Shopify brands that sell wholesale on Net 30 or Net 60 terms. The brand exports its orders or invoices as a CSV, the columns are mapped once, and Failed Payment Helper reports which invoices are late and by how much, then drafts a plain-text follow-up for each one. Which step is due is decided by fixed written rules, not a model, and nothing is sent until a person approves it. There is no Shopify app and no connection to the store: the CSV is the only input.
 
 Failed Payment Helper was called PayPilot until November 2026; the product, the code and the rules are unchanged, and `paypilot.fly.dev` redirects here.
 
 It is for a Shopify brand selling wholesale on Net 30 or Net 60 terms that wants overdue invoices followed up from a CSV export, with the next step decided by written rules rather than a model and a person approving every message before it leaves. It also publishes a free decision table for returned ACH debits at https://failedpaymenthelper.com/ach-returns, which an AI agent can query over MCP.
 
-It is a project by Ivan Skachek with no paying clients yet, built as a seven-node LangGraph state machine with retrieval-augmented generation (RAG) over a dunning playbook, exposed through a FastAPI endpoint. The full test and evaluation suite runs offline with no API key and no network, including adversarial prompt-injection and PII-masking cases.
+It is a project by Ivan Skachek with no paying clients yet, written in Python and exposed through a FastAPI endpoint. The full test and evaluation suite runs offline with no API key and no network, including adversarial prompt-injection and PII-masking cases.
 
 ## How it works
+
+- CSV in: one row per invoice or order, with the invoice or order number, the customer, the amount and the due date. Currency, status, issue date and paid date are used when present. The column map and the date format are stated, never detected, and any row that cannot be read is reported by line number.
+- Ageing report: how many invoices, and how much money, are not yet due or 1 to 7, 8 to 30, 31 to 60 and over 60 days late.
+- Three follow-up steps per invoice: a reminder 3 days before the due date, a notice on the due date, and a final note 14 days after. Nothing else is scheduled.
+- A dispute, a reply, money in flight or a payment stops every step for that invoice and hands it to a person.
+- Every follow-up is plain text and is approved by a person before it can be sent.
+- Market context: Grand View Research estimates the global accounts receivable automation market at USD 4.79 billion in 2025, projected to reach USD 12.86 billion by 2033 (13.2% CAGR from 2026). This covers accounts receivable automation as a whole, not Shopify wholesale specifically. Source: https://www.giiresearch.com/report/grvi2017813-accounts-receivable-automation-market-size-share.html (report listing, read 2026-12-11).
+
+## Also in the codebase: the failed card payment agent
+
+The live demo on the homepage runs a separate agent for failed card payments. It is not the wholesale workflow above.
 
 - Seven-node LangGraph flow: `retrieve_context`, `assess_risk`, `diagnose_reason`, `choose_strategy`, `schedule_retry`, `draft_message`, `finalize`.
 - RAG grounding: FAISS + OpenAI embeddings when a key is set, an offline lexical retriever otherwise, over an editable dunning playbook. The playbook feeds the LLM drafting path; the default path renders committed templates, so editing the playbook changes output only when PAYPILOT_LLM_DRAFT=1 is set.
@@ -38,11 +49,11 @@ It is a project by Ivan Skachek with no paying clients yet, built as a seven-nod
 - Optional: one deployment serving several clients, with per-client secrets, role-based access and per-client webhook addresses. It has not carried production traffic for more than one client.
 - Optional Postgres backend with database row-level security, and a mode that gives each client its own database login. Its isolation checks pass on a real PostgreSQL 15 test cluster. Not yet run on managed Postgres or other versions.
 - Status: a portfolio project with no paying clients; GDPR-ready and SOC2-ready in the sense of controls built and evidenced, not certified or audited.
-- Last updated: 2026-12-02.
+- Last updated: 2026-12-11.
 
 ## Key facts
 
-- Problem domain: involuntary churn and dunning (recovering failed recurring payments).
+- Problem domain: overdue invoice follow-up (accounts receivable) for Shopify wholesale on Net 30 and Net 60 terms. The codebase also carries a separate failed card payment agent.
 - Stack: Python 3.11, LangGraph, LangChain, FastAPI, pydantic, plus FAISS when a key is set (the default demo path uses a lexical retriever).
 - Runs free with no API key via a deterministic mock mode; live model drafting needs BOTH OPENAI_API_KEY and PAYPILOT_LLM_DRAFT=1.
 
