@@ -537,7 +537,7 @@ def render_accordion(entries=None) -> str:
 
 def render_llms_faq() -> str:
     lines = ["## FAQ", ""]
-    for entry in FAQ:
+    for entry in home_entries():
         lines.append(f"- {entry['question']} {long_answer(entry)}")
     return "\n".join(lines) + "\n"
 
@@ -610,7 +610,7 @@ def main() -> int:
         path.write_text(text, encoding="utf-8")
         state = "unchanged" if before == text else "updated"
         print(f"{state}: {path.relative_to(ROOT)} ({len(text)} chars)")
-    print(f"{len(FAQ)} questions: {len(home_entries())} on the homepage, {len(card_entries())} on the card page, all in llms.txt")
+    print(f"{len(FAQ)} questions: {len(home_entries())} on the homepage, {len(card_entries())} on the card page, the homepage ones in llms.txt")
     return 0
 
 

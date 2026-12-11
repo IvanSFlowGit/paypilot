@@ -77,7 +77,7 @@ def test_control_every_surface_is_non_empty():
     assert len(_jsonld_questions()) == len(mod.home_entries())
     assert len(_accordion_questions()) == len(mod.home_entries())
     assert len(_jsonld_questions(mod.CARD)) == len(mod.card_entries()) > 0
-    assert len(_llms_questions()) == len(mod.FAQ)
+    assert len(_llms_questions()) == len(mod.home_entries())
 
 
 def test_committed_surfaces_match_the_source():
@@ -97,8 +97,7 @@ def test_the_question_set_and_its_order_is_identical_on_all_three():
     assert [q for q, _ in _jsonld_questions()] == expected
     assert [q for q, _ in _accordion_questions()] == expected
     assert [q for q, _ in _jsonld_questions(mod.CARD)] == [e["question"] for e in mod.card_entries()]
-    every = [entry["question"] for entry in mod.FAQ]
-    for question, line in zip(every, _llms_questions(), strict=True):
+    for question, line in zip(expected, _llms_questions(), strict=True):
         assert line.startswith(question), line[:90]
 
 
@@ -110,7 +109,7 @@ def test_the_accordion_and_the_jsonld_carry_the_same_answers():
 
 
 def test_llms_uses_the_long_answer_where_one_is_declared():
-    for entry, line in zip(mod.FAQ, _llms_questions(), strict=True):
+    for entry, line in zip(mod.home_entries(), _llms_questions(), strict=True):
         assert line == f"{entry['question']} {mod.long_answer(entry)}"
 
 
