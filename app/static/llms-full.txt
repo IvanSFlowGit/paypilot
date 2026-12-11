@@ -4,7 +4,7 @@
 
 Failed Payment Helper was called PayPilot until November 2026; the product, the code and the rules are unchanged, and `paypilot.fly.dev` redirects here.
 
-It is for a business whose recurring card payments fail and that wants the next step decided by written rules rather than a model, with a person approving every message before it leaves. It also publishes a free decision table for returned ACH debits at https://failedpaymenthelper.com/ach-returns, which an AI agent can query over MCP.
+It is for a Shopify brand selling wholesale on Net 30 or Net 60 terms that wants overdue invoices followed up from a CSV export, with the next step decided by written rules rather than a model and a person approving every message before it leaves. It also publishes a free decision table for returned ACH debits at https://failedpaymenthelper.com/ach-returns, which an AI agent can query over MCP.
 
 It is a project by Ivan Skachek with no paying clients yet, built as a seven-node LangGraph state machine with retrieval-augmented generation (RAG) over a dunning playbook, exposed through a FastAPI endpoint. The full test and evaluation suite runs offline with no API key and no network, including adversarial prompt-injection and PII-masking cases.
 
