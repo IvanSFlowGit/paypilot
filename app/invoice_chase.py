@@ -117,7 +117,7 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
         return (
             f"Reminder: {amount} due on {due}",
             f"Hi {greeting.strip()},\n\nThe balance of {amount} is due on {due}. "
-            f"You can pay by card here, no account needed: {link}",
+            f"You can pay by card here: {link}",
         )
     if consequence is None or not consequence.strip():
         raise ValueError("consequence: the notice needs one sentence saying what happens next")
@@ -138,7 +138,7 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
     return (
         f"Last reminder: {amount} due today",
         f"Hi {greeting.strip()},\n\nThe balance of {amount} is due today. {sentence}\n\n"
-        f"You can pay by card here, no account needed: {link}",
+        f"You can pay by card here: {link}",
     )
 
 
@@ -147,7 +147,6 @@ def request_approval_for(record: InvoiceRecord, step: str, *, recipient: str, gr
                          deadline: date | None = None, config=None) -> dict:
     """Compose the step and open a human approval for it. Nothing reaches ``recipient`` from here."""
     from app import approval
-
     subject, body = compose(step, record, greeting=greeting, link=link, consequence=consequence,
                               deadline=deadline)
     return approval.request_approval(

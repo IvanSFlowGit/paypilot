@@ -148,7 +148,7 @@ def test_reminder_wording_is_the_planned_wording():
     subject, body = chase.compose("reminder", rec(), greeting="Sam", link=LINK)
     assert subject == "Reminder: $583.26 due on 12 December"
     assert body == ("Hi Sam,\n\nThe balance of $583.26 is due on 12 December. "
-                    f"You can pay by card here, no account needed: {LINK}")
+                    f"You can pay by card here: {LINK}")
 
 
 def test_notice_carries_the_operators_sentence_and_the_link():
@@ -302,3 +302,10 @@ def test_pressing_send_on_a_hand_entered_invoice_mails_the_payer_once(monkeypatc
     result = approval.decide(out["approval_id"], token, "approve", store)
     assert result["outcome"] == "sent"
     assert [p["to"] for p in sent].count([RECIPIENT]) == 1
+
+
+def test_the_follow_ups_do_not_promise_that_no_account_is_needed():
+    for step in ("reminder", "notice", "final"):
+        _, body = chase.compose(step, rec(), greeting="Sam", link=LINK, consequence="The account goes on hold.",
+                                deadline=date(2026, 12, 30) if step == "final" else None)
+        assert "no account needed" not in body
