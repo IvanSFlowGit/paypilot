@@ -5,8 +5,8 @@
     "app/static/billing-update.html": "2d4884fa3ee42c312097929d8b416249452de72c41ad1a3c55f05b3520b09b5e",
     "app/static/card-agent.html": "35053cf0559b248c22d9f08e07cbe634e37d84688c5e21c31e3d79ac7839228f",
     "app/static/index.html": "24e841a101f0a4c1d94566b1d392a60af16563ef0478412f7115dec73335ee57",
-    "app/static/llms-full.txt": "f1fa473bdabafdc6abf14e8d50353d3522cbe4b7a3d127443595e63d8d2c2264",
-    "app/static/llms.txt": "039984d1e02f5899516a7b7a707d8fb9040f9d49a89fd04df3a4fd8d4b6627c8",
+    "app/static/llms-full.txt": "1cb679ebe98bccec303e42be537b3791aadb7befb017a947e89438cd6c796c22",
+    "app/static/llms.txt": "151fdf0c5aaf10a420012d6f3274476dfe745902eac888314c74ac702c451958",
     "app/static/loadtest.html": "65019a9131217cf644a4d7e6b600be7c1383d134ad574584283ae2a0062a828d",
     "app/static/paypilot.css": "e3454b95bc2f35665c3e58c35bf5e60a6f05156ba41254a72f8be24b23f30eea",
     "app/static/paypilot.js": "28c738929ca6971cddf6f268b36c3b4162885b53f1cc72bdbac833a8992b3f1c",
@@ -15,6 +15,6 @@
     "app/static/robots.txt": "ac10bd35bc490b7fcde2082aa1279c062f44c1e058eb6b42388e270279828945",
     "app/static/terms.html": "c162548abcc1aa1b5e4cec0434306c7464d4e4b7a405158fe4e0f4d21d205ccc"
   },
-  "reviewed_at": "2026-12-11T18:29:06+00:00",
+  "reviewed_at": "2026-12-11T18:38:57+00:00",
   "reviewer": "IvanSFlowGit"
 }
