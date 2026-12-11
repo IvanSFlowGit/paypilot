@@ -125,3 +125,49 @@ def test_the_cli_refuses_amount_flags_beside_a_csv(tmp_path, monkeypatch, capsys
 
 def test_the_manual_path_still_needs_its_flags(capsys):
     assert _cli().main(["--invoice-no", "INV-1", "--today", "2026-10-02", "--greeting", "Sam"]) == 2
+
+
+def _report():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "invoice_link_report.py"
+    spec = importlib.util.spec_from_file_location("invoice_link_report", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+REPORT_ARGS = ["--today", "2026-10-02", "--map", "invoice_no=Number", "--map", "customer=Client",
+               "--map", "amount=Total", "--map", "due=Due date", "--map", "currency=Cur",
+               "--map", "status=State", "--map", "pay_link=Payment page", "--status-map", "unpaid=open"]
+
+
+def _run_report(tmp_path, monkeypatch, rows):
+    import io
+    monkeypatch.setenv("PAYPILOT_CUSTOMER_SALT", SALT)
+    f = tmp_path / "export.csv"
+    f.write_text(HEAD + rows)
+    buf = io.StringIO()
+    rc = _report().main(["--csv", str(f), *REPORT_ARGS], out=buf)
+    return rc, buf.getvalue()
+
+
+def test_the_link_report_shows_the_host_only_and_exits_clean_when_every_row_has_one(tmp_path, monkeypatch):
+    rc, out = _run_report(tmp_path, monkeypatch,
+                          "INV-1,Acme Ltd,583.26,2026-09-30,usd,unpaid,https://pay.example.test/inv/SECRET-TOKEN\n")
+    assert rc == 0 and "pay.example.test" in out
+    assert "SECRET-TOKEN" not in out and "Acme" not in out and "overdue_1_7" in out
+
+
+def test_the_link_report_flags_missing_and_rejected_rows_and_exits_one(tmp_path, monkeypatch):
+    rc, out = _run_report(tmp_path, monkeypatch,
+                          "INV-1,Acme Ltd,583.26,2026-09-30,usd,unpaid,\n"
+                          "INV-2,Beta Ltd,10.00,2026-09-30,usd,unpaid,http://pay.example.test/x\n")
+    assert rc == 1 and "1 missing" not in out.split("links:")[0]
+    assert "0 with a link, 1 missing" in out and "reject line 3: pay_link:" in out
+
+
+def test_the_link_report_says_not_run_when_the_file_cannot_be_read(tmp_path, monkeypatch):
+    import io
+    monkeypatch.setenv("PAYPILOT_CUSTOMER_SALT", SALT)
+    buf = io.StringIO()
+    rc = _report().main(["--csv", str(tmp_path / "missing.csv"), *REPORT_ARGS], out=buf)
+    assert rc == 2 and "NOT RUN" in buf.getvalue() and "Nothing was measured" in buf.getvalue()
