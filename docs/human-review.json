@@ -3,17 +3,17 @@
     "app/static/9bb79b93b9818189cfe6fe608bea1bca.txt": "5d2174920ef6378b5b0e70df64af3313c0ff1fd4a1d650ab59f09fd243e406c6",
     "app/static/ach-returns.html": "c5b31a920ed7234c09c7f3cef500fc4905d6fb9a52ef5b94e98a65b56760bac7",
     "app/static/billing-update.html": "2d4884fa3ee42c312097929d8b416249452de72c41ad1a3c55f05b3520b09b5e",
-    "app/static/index.html": "00cd08e010e7176d4101609a8e0614775deeff5b8911fcc1b8092e94dbdce2ce",
-    "app/static/llms-full.txt": "e4ece10410cbe3a548515f3ad35ef18c5988ea7c60298f87106ae2bb93076792",
-    "app/static/llms.txt": "a4cd825fefb3865eafee1662630a4ae59bbb193b1c69250183c5c2ab78ffa7b8",
+    "app/static/index.html": "c9ebd71f8a3efae1f8cb317de46e1f98d2c0c79ba73a298810503e78fc067759",
+    "app/static/llms-full.txt": "528e9b572ccea458dbd28505c2164279578bf87ef30d1e1ff0354b90d5ef6da3",
+    "app/static/llms.txt": "df504a47dceb4c76d305d546be1a431845a9ba7761ea1b4cd5faba92f4d69bd8",
     "app/static/loadtest.html": "65019a9131217cf644a4d7e6b600be7c1383d134ad574584283ae2a0062a828d",
     "app/static/paypilot.css": "e3454b95bc2f35665c3e58c35bf5e60a6f05156ba41254a72f8be24b23f30eea",
-    "app/static/paypilot.js": "7aae10c52413cd05b84934d941a34d492d97e1beafe78c1e01825dbf156828e0",
+    "app/static/paypilot.js": "28c738929ca6971cddf6f268b36c3b4162885b53f1cc72bdbac833a8992b3f1c",
     "app/static/pricing.html": "18d292cf92c7a7729e12384dcdfbfea076ee4c9ce01b013a3b60c7261f09698e",
     "app/static/refusals-sample.html": "d0b3b5e9c2c8d5e6e89c92e74c34e0ea152fc528fdb0c70b825d84f89fa47cb5",
     "app/static/robots.txt": "ac10bd35bc490b7fcde2082aa1279c062f44c1e058eb6b42388e270279828945",
     "app/static/terms.html": "c162548abcc1aa1b5e4cec0434306c7464d4e4b7a405158fe4e0f4d21d205ccc"
   },
-  "reviewed_at": "2026-12-07T15:54:12+00:00",
+  "reviewed_at": "2026-12-11T17:02:15+00:00",
   "reviewer": "IvanSFlowGit"
 }
