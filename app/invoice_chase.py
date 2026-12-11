@@ -142,11 +142,24 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
     )
 
 
+def link_for(record: InvoiceRecord, override: str | None = None) -> str:
+    """The pay link for this invoice: an explicit one wins, else the one its own row carried, else refuse.
+
+    A follow-up with no way to pay is never composed. The refusal is a ValueError so a caller holds the
+    invoice for a person instead of sending the payer a message with nothing to click.
+    """
+    link = override or record.pay_link
+    if not link:
+        raise ValueError("link: this invoice has no pay link; map a pay_link column or pass one")
+    return link
+
+
 def request_approval_for(record: InvoiceRecord, step: str, *, recipient: str, greeting: str,
-                         link: str, store, consequence: str | None = None,
+                         link: str | None = None, store, consequence: str | None = None,
                          deadline: date | None = None, config=None) -> dict:
     """Compose the step and open a human approval for it. Nothing reaches ``recipient`` from here."""
     from app import approval
+    link = link_for(record, link)
     subject, body = compose(step, record, greeting=greeting, link=link, consequence=consequence,
                               deadline=deadline)
     return approval.request_approval(

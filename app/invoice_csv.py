@@ -43,7 +43,7 @@ MAX_ROWS = 100_000
 #: The logical columns. ``REQUIRED`` must be mapped to a header; the rest are
 #: used when mapped and defaulted otherwise.
 REQUIRED = ("invoice_no", "customer", "amount", "due")
-OPTIONAL = ("currency", "status", "issued", "paid_at", "source_id")
+OPTIONAL = ("currency", "status", "issued", "paid_at", "source_id", "pay_link")
 
 #: Opt-in formats. The caller states which one the export uses; nothing is detected,
 #: because 01/02/2026 is 1 February in one export and 2 January in another.
@@ -219,4 +219,5 @@ def _row_to_record(
         issued=parse_date(_date_text(_cell(row, cols, "issued"), date_format)),
         due=due,
         paid_at=parse_date(_date_text(_cell(row, cols, "paid_at"), date_format)),
+        pay_link=_cell(row, cols, "pay_link") or None,
     )

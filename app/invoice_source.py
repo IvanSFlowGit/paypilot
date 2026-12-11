@@ -26,9 +26,10 @@ from __future__ import annotations
 
 import hashlib
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlsplit
 
 from app.money import exponent
 
@@ -75,6 +76,9 @@ class InvoiceRecord:
     issued: date | None = None
     due: date | None = None
     paid_at: date | None = None
+    #: Where the payer pays this exact invoice, as the merchant's own system issues it. Never built here.
+    #: Kept out of repr so a traceback or a log line cannot carry a link that may embed a payer token.
+    pay_link: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not _SOURCE_RE.match(self.source or ""):
@@ -97,6 +101,8 @@ class InvoiceRecord:
             value = getattr(self, name)
             if value is not None and not isinstance(value, date):
                 raise InvoiceError(f"{name}: expected a date or None")
+        if self.pay_link is not None:
+            check_pay_link(self.pay_link)
 
 
 def make_customer_ref(raw: str, salt: str) -> str:
@@ -143,6 +149,28 @@ def parse_minor(text: object, currency: str) -> int:
     if not 0 < minor <= MAX_MINOR:
         raise InvoiceError("amount: out of range")
     return minor
+
+
+MAX_PAY_LINK = 2048
+_LINK_BAD_CHARS = re.compile(r"[\s\x00-\x1f\x7f<>\"'`\\]")
+
+
+def check_pay_link(link: object) -> str:
+    """Return ``link`` if it is a plain https page address, else raise. The message names the field, never the value.
+
+    Not checked: that the page exists, that it shows the right amount, or that it needs no login. Only the
+    merchant's own system knows those, and the draft never promises them.
+    """
+    if not isinstance(link, str) or not link:
+        raise InvoiceError("pay_link: expected a link or nothing")
+    if len(link) > MAX_PAY_LINK or _LINK_BAD_CHARS.search(link):
+        raise InvoiceError("pay_link: too long or holds a space, control or quote character")
+    if not link.startswith("https://"):
+        raise InvoiceError("pay_link: expected an https link")
+    parts = urlsplit(link)
+    if not parts.hostname or "@" in parts.netloc:
+        raise InvoiceError("pay_link: needs a host and no user name in it")
+    return link
 
 
 def parse_date(text: object) -> date | None:
