@@ -48,10 +48,38 @@ FAQ: tuple[dict[str, str], ...] = (
     {
         "question": "What is Failed Payment Helper?",
         "answer": (
-            "Failed Payment Helper recovers failed subscription payments. A fixed rules table decides "
-            "what happens next and a language model only writes the wording. Every "
-            "decision stores the rule that applied, and nothing is sent until a person "
-            "approves it. It has no paying clients yet."
+            "Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 "
+            "terms follow up on overdue invoices. It reads a CSV export, reports which invoices are "
+            "late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent "
+            "until a person approves it. It has no paying clients yet."
+        ),
+    },
+    {
+        "question": "Does Failed Payment Helper connect to my Shopify store?",
+        "answer": (
+            "No. It works from a CSV you export from Shopify or from your invoicing tool. There is "
+            "no app to install and it has no access to your store or your payment provider."
+        ),
+    },
+    {
+        "question": "What does the CSV need to contain?",
+        "answer": (
+            "One row per invoice or order, with the invoice or order number, the customer, the "
+            "amount and the due date. Currency, status, issue date and paid date are used when they "
+            "are there. The columns are mapped once, and the date format is stated rather than "
+            "guessed, because 01/02/2026 is a different day in different exports. A row that "
+            "cannot be read is reported by line number."
+        ),
+    },
+    {
+        "question": "How is this different from Shopify's own payment reminders?",
+        "answer": (
+            "Shopify marks an order on payment terms as Overdue when the terms run out, can email "
+            "the customer a payment reminder, and does not take the payment for you when the terms "
+            "expire. Keep using it. Failed Payment Helper adds one ageing report across all your "
+            "wholesale invoices, a reminder before the due date, a notice on it and a final note "
+            "14 days after, and it stops for any account that disputes, replies or has a payment "
+            "on its way. You approve every message."
         ),
     },
     {

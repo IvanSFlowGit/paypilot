@@ -344,7 +344,6 @@ def test_landing_copy_has_no_orphaned_diagnosis_clause():
     body = client.get("/").text
 
     assert "enabled of <i>why</i> the charge failed" not in body
-    assert "<i>why</i> the charge failed" in body
 
 
 def test_public_copy_never_claims_faiss_unqualified():

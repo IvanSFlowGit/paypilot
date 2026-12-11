@@ -5,28 +5,28 @@
 <meta name="msvalidate.01" content="2F61D135D282C749D42A4C600F0C9058" />
 <meta name="google-site-verification" content="LCdHD2F0yicCN_YH_tZHC6lL_rYyUnLW7jS7QKiwm-I" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Failed Payment Helper - fixed rules, human approved</title>
-<meta name="description" content="Failed payment recovery. A fixed rules table decides what happens, a language model writes the wording only, and a person approves every message." />
+<title>Failed Payment Helper - overdue Net 30/60 Shopify invoices</title>
+<meta name="description" content="Shopify wholesale on Net 30 or Net 60: send a CSV, see which invoices are late and by how much, and approve every follow-up before it goes out." />
 <link rel="canonical" href="https://failedpaymenthelper.com/" />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://failedpaymenthelper.com/" />
-<meta property="og:title" content="Failed Payment Helper - fixed rules, human approved" />
-<meta property="og:description" content="A fixed rules table decides what happens to a failed payment, the model writes the wording, and a person approves every message. Nothing is sent by default." />
+<meta property="og:title" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
+<meta property="og:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, a drafted plain-text follow-up for each invoice, and nothing sent until you approve it." />
 <meta property="og:image" content="https://failedpaymenthelper.com/static/og.png" />
 <meta property="og:image:width" content="2400" />
 <meta property="og:image:height" content="1260" />
-<meta property="og:image:alt" content="Failed Payment Helper - fixed rules, human approved" />
+<meta property="og:image:alt" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
 <meta property="og:site_name" content="Failed Payment Helper" />
 <meta property="og:locale" content="en_US" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="Failed Payment Helper - fixed rules, human approved" />
-<meta name="twitter:description" content="A fixed rules table decides what happens to a failed payment, the model writes the wording, and a person approves every message. Nothing is sent by default." />
+<meta name="twitter:title" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
+<meta name="twitter:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, a drafted plain-text follow-up for each invoice, and nothing sent until you approve it." />
 <meta name="twitter:image" content="https://failedpaymenthelper.com/static/og.png" />
-<meta name="twitter:image:alt" content="Failed Payment Helper - fixed rules, human approved" />
+<meta name="twitter:image:alt" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
 <meta name="author" content="Ivan Skachek" />
 <meta name="robots" content="index,follow" />
 <meta name="theme-color" content="#ffffff" />
-<meta name="keywords" content="dunning agent, failed payment recovery, involuntary churn, subscription billing, AI agent, LangGraph, RAG, FastAPI" />
+<meta name="keywords" content="Shopify wholesale, Net 30, Net 60, overdue invoices, accounts receivable, invoice follow-up, B2B payment terms, CSV" />
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -36,13 +36,13 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
   "url": "https://failedpaymenthelper.com/",
-  "description": "Failed payment recovery with fixed rules and human approval. For a failed subscription payment, a fixed rules table picks the retry strategy, a language model only writes the wording, every decision stores the rule that applied, and a person approves every message. Nothing is sent by default. A project with no paying clients yet.",
+  "description": "Overdue invoice follow-up for Shopify brands selling wholesale on Net 30 or Net 60 terms. It reads an order or invoice CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. A person approves every message and nothing is sent by default. A project with no paying clients yet.",
   "featureList": [
-    "Diagnoses why a charge failed, for card declines and returned ACH debits",
-    "Retry cadence and escalation come from fixed rules tables; the language model only writes the message",
-    "A person approves every message; drafts go to your own Gmail or IMAP (for example Proton Mail Bridge) Drafts folder",
-    "ACH return-code decision table published as a read-only MCP server",
-    "Optional multi-client mode with per-client secrets, role-based access and erase and export for GDPR requests"
+    "Reads an order or invoice CSV export; the columns are mapped once and each rejected row is reported with its line number",
+    "Ageing report: invoices and amounts not yet due and 1 to 7, 8 to 30, 31 to 60 and over 60 days late",
+    "Three follow-up steps per invoice: a reminder 3 days before the due date, a notice on it, and a final note 14 days after",
+    "A dispute, a reply, money in flight or a payment stops every step for that invoice and hands it to a person",
+    "A person reads and approves every message before it is sent"
   ],
   "screenshot": "https://failedpaymenthelper.com/static/og.png",
   "datePublished": "2026-06-30",
@@ -53,10 +53,10 @@
 }
 </script>
 <script type="application/ld+json">
-{ "@context": "https://schema.org", "@type": "Organization", "name": "Failed Payment Helper", "url": "https://failedpaymenthelper.com/", "description": "Failed payment recovery with fixed rules and human approval.", "founder": { "@type": "Person", "name": "Ivan Skachek" }, "sameAs": ["https://github.com/IvanSFlowGit/paypilot", "https://www.linkedin.com/in/ivansflow/"] }
+{ "@context": "https://schema.org", "@type": "Organization", "name": "Failed Payment Helper", "url": "https://failedpaymenthelper.com/", "description": "Overdue Net 30 and Net 60 invoice follow-up for Shopify wholesale, from a CSV export, with human approval.", "founder": { "@type": "Person", "name": "Ivan Skachek" }, "sameAs": ["https://github.com/IvanSFlowGit/paypilot", "https://www.linkedin.com/in/ivansflow/"] }
 </script>
 <script type="application/ld+json">
-{ "@context": "https://schema.org", "@type": "WebSite", "name": "Failed Payment Helper", "url": "https://failedpaymenthelper.com/", "description": "Failed payment recovery with fixed rules and human approval." }
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "Failed Payment Helper", "url": "https://failedpaymenthelper.com/", "description": "Overdue Net 30 and Net 60 invoice follow-up for Shopify wholesale, from a CSV export, with human approval." }
 </script>
 <script type="application/ld+json">
 {
@@ -66,7 +66,22 @@
     {
       "@type": "Question",
       "name": "What is Failed Payment Helper?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Failed Payment Helper recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent until a person approves it. It has no paying clients yet." }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Failed Payment Helper connect to my Shopify store?",
+      "acceptedAnswer": { "@type": "Answer", "text": "No. It works from a CSV you export from Shopify or from your invoicing tool. There is no app to install and it has no access to your store or your payment provider." }
+    },
+    {
+      "@type": "Question",
+      "name": "What does the CSV need to contain?",
+      "acceptedAnswer": { "@type": "Answer", "text": "One row per invoice or order, with the invoice or order number, the customer, the amount and the due date. Currency, status, issue date and paid date are used when they are there. The columns are mapped once, and the date format is stated rather than guessed, because 01/02/2026 is a different day in different exports. A row that cannot be read is reported by line number." }
+    },
+    {
+      "@type": "Question",
+      "name": "How is this different from Shopify's own payment reminders?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message." }
     },
     {
       "@type": "Question",
@@ -352,7 +367,7 @@
 <div class="wrap">
 
   <header class="top">
-    <div class="logo"><span class="mark">F</span> <span>Failed Payment Helper<small style="display:block;font-weight:500;font-size:12px;color:var(--ink)">Fixed rules, human approved</small></span></div>
+    <div class="logo"><span class="mark">F</span> <span>Failed Payment Helper<small style="display:block;font-weight:500;font-size:12px;color:var(--ink)">Overdue wholesale invoices, human approved</small></span></div>
     <nav>
       <a class="nav-dash" href="/report/sample">Dashboard</a>
       <a href="#replies">Customer replies</a>
@@ -362,27 +377,38 @@
       <a href="/docs">API docs</a>
       <a href="/pricing">Pricing</a>
       <a href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-hire" href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Run a pilot</a>
+      <a class="nav-hire" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV</a>
     </nav>
   </header>
 
   <section class="hero">
-    <span class="pill" id="modePill">Live demo</span>
-    <h1>Failed payments cost you revenue you have already earned</h1>
+    <span class="pill">Shopify wholesale on Net 30 and Net 60 terms</span>
+    <h1>Know which wholesale accounts are late, and send the follow-up you approved</h1>
     <p class="lede">
-      When a customer's card fails, Failed Payment Helper works out why, picks the next step, and writes the email.
-      You read it and approve it. Nothing goes out until you do.
+      Export your Shopify orders or wholesale invoices as a CSV. Failed Payment Helper shows which Net 30 and Net 60
+      invoices are overdue and by how much, then drafts a plain-text follow-up for each one.
     </p>
     <p class="lede">
-      The same failure gets the same answer every time, and each answer shows which rule produced it.
+      You read every message and approve it. Nothing goes out until you do.
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="#try">Try the live demo</a>
-      <a class="btn" href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a scoping call</a>
-      <a class="textlink" href="/docs">API docs</a>
-      <a class="textlink" href="/report/sample">Dashboard</a>
+      <a class="btn primary" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
+      <a class="btn" href="#how">See how it works</a>
       <a class="textlink" href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">Source</a>
     </div>
+  </section>
+
+  <section class="how" id="native">
+    <h2>Why Shopify's own reminders are not the whole answer</h2>
+    <p class="sub" style="max-width:680px">
+      Shopify already does part of this, and you should keep using it. When an order's payment terms run out it is
+      marked Overdue, and you can have Shopify email the customer a payment reminder. Shopify does not take the payment
+      for you when the terms expire.
+    </p>
+    <p class="sub" style="max-width:680px">
+      It leaves the judgement to you: how much money is late across all your wholesale accounts, which invoice
+      is in dispute or already being paid, and what the next note should say. That is the part this covers.
+    </p>
   </section>
 
   <section class="demo" id="try">
@@ -470,21 +496,21 @@
     </div>
   </section>
 
-<section class="how">
+<section class="how" id="how">
     <h2>How it works</h2>
-    <p class="sub">A failed payment goes through three steps. Each step adds to the record and hands it on.</p>
+    <p class="sub">One CSV, one merchant, and a person approves every follow-up.</p>
     <div class="how-grid">
       <div class="card">
-        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">Find out why it failed</h3>
-        <p>Looks up the customer, checks how many times the charge has failed, and works out <i>why</i> the charge failed and how likely the customer is to leave.</p>
+        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">1. Send your CSV and map it once</h3>
+        <p>Export your Shopify orders or wholesale invoices. The invoice number, customer, amount and due date columns are mapped once. Any row that cannot be read is listed by line number, so no row is dropped without a note.</p>
       </div>
       <div class="card">
-        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">Decide what happens next</h3>
-        <p>A fixed rules table picks the next step and when to retry, based on the failure reason. It retries sooner when the customer is more likely to leave. No AI decides this.</p>
+        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">2. See what is overdue</h3>
+        <p>One ageing report shows how many invoices, and how much money, are not yet due or 1 to 7, 8 to 30, 31 to 60 and over 60 days late.</p>
       </div>
       <div class="card">
-        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">Write the email</h3>
-        <p>A friendly email with one clear action is written for a person to read and approve before it goes out.</p>
+        <h3 style="color:var(--ink);text-transform:none;letter-spacing:0;font-size:16px;margin:8px 0 0">3. Approve each follow-up</h3>
+        <p>Each invoice gets a plain-text reminder 3 days before it is due, a notice on the due date and a final note 14 days after. You approve every one. A dispute, a reply or a payment on its way stops them and hands that account to you.</p>
       </div>
     </div>
   </section>
@@ -495,7 +521,19 @@
     <div class="faq">
       <details open>
         <summary>What is Failed Payment Helper?</summary>
-        <p>Failed Payment Helper recovers failed subscription payments. A fixed rules table decides what happens next and a language model only writes the wording. Every decision stores the rule that applied, and nothing is sent until a person approves it. It has no paying clients yet.</p>
+        <p>Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent until a person approves it. It has no paying clients yet.</p>
+      </details>
+      <details>
+        <summary>Does Failed Payment Helper connect to my Shopify store?</summary>
+        <p>No. It works from a CSV you export from Shopify or from your invoicing tool. There is no app to install and it has no access to your store or your payment provider.</p>
+      </details>
+      <details>
+        <summary>What does the CSV need to contain?</summary>
+        <p>One row per invoice or order, with the invoice or order number, the customer, the amount and the due date. Currency, status, issue date and paid date are used when they are there. The columns are mapped once, and the date format is stated rather than guessed, because 01/02/2026 is a different day in different exports. A row that cannot be read is reported by line number.</p>
+      </details>
+      <details>
+        <summary>How is this different from Shopify's own payment reminders?</summary>
+        <p>Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message.</p>
       </details>
       <details>
         <summary>How does Failed Payment Helper decide the retry strategy?</summary>
@@ -589,17 +627,16 @@
   </section>
 
   <section class="how" id="hire">
-    <h2>Run a pilot</h2>
-    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet, so the way in is a pilot on your own failed payments. It is a working product, offered for a platform fee plus a fee per recovered payment.</p>
+    <h2>Start with one CSV</h2>
+    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet. The way in is one CSV from one merchant, with you approving every follow-up. It is a working product, offered for a platform fee plus a fee per recovered payment.</p>
     <div class="cta-row">
-      <a class="btn primary" href="https://calendly.com/streamflow-solutions/clarity-call" target="_blank" rel="noopener">Book a scoping call</a>
+      <a class="btn primary" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
       <a class="btn" href="/pricing">See pricing</a>
       <a class="btn" href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">View the source</a>
     </div>
     <p class="sub" style="max-width:640px;font-size:13.5px">
-      Built by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>,
-      delivered via <a href="https://streamflow.solutions" target="_blank" rel="noopener">Streamflow Solutions</a>.
-      Want it running on your own Stripe account, or a Shopify store on Recharge? Start with the call.
+      Built by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>.
+      Questions, or a CSV you would like looked at: <a href="mailto:ivan@streamflow.solutions">ivan@streamflow.solutions</a>.
     </p>
   </section>
 

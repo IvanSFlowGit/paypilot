@@ -16,12 +16,6 @@ async function loadConfig() {
       const sym = curSymbol(cur);
       return `<option value="${id}" data-plan="${plan}" data-mrr="${mrr}" data-fc="${fc}" data-cur="${cur}">${name} - ${plan} (${sym}${mrr}/mo)</option>`;
     }).join("");
-    const pill = $("#modePill");
-    if (cfg.mock) {
-      pill.textContent = "Live demo";
-    } else {
-      pill.textContent = "Live demo";
-    }
     syncCustomer();
   } catch (e) {
     $("#customer").innerHTML = '<option value="cust_001">Acme Robotics - Scale</option>';
