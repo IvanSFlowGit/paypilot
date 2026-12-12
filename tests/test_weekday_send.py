@@ -4,7 +4,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app import approval, invoice_chase as chase, send_window
+from app import approval, send_window
+from app import invoice_chase as chase
 from app import store as store_mod
 from app.store import get_store
 from tests.test_invoice_chase import APPROVER, BASE, LINK, RECIPIENT, _Resp, rec
