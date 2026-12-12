@@ -37,6 +37,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import invoice_chase as chase  # noqa: E402
 from app import invoice_source as inv  # noqa: E402
+from app import send_window  # noqa: E402
 from app.invoice_rules import InvoiceFacts  # noqa: E402
 
 
@@ -94,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--consequence")
     ap.add_argument("--deadline", help="the payment date named in the final step; yours, never computed")
     ap.add_argument("--recipient")
+    ap.add_argument("--timezone", help="the payer's IANA timezone; a weekend approval waits for their Monday 09:00")
     ap.add_argument("--request-approval", action="store_true")
     a = ap.parse_args(argv)
     salt = os.environ.get("PAYPILOT_CUSTOMER_SALT", "")
@@ -114,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
                 due=inv.parse_date(a.due),
             )
             link = a.link
+        send_window.zone(a.timezone or "")
         facts = InvoiceFacts(replies_received=1 if a.replied else None, disputed=a.disputed,
                              vulnerable=a.vulnerable, money_in_flight=a.in_flight)
         decision = chase.decide(record, facts, date.fromisoformat(a.today), frozenset(a.sent))
@@ -138,7 +141,8 @@ def main(argv: list[str] | None = None) -> int:
 
     result = chase.request_approval_for(record, decision.step, recipient=a.recipient, greeting=a.greeting,
                                         link=link, store=get_store(), consequence=a.consequence,
-                                        deadline=deadline if decision.step == "final" else None)
+                                        deadline=deadline if decision.step == "final" else None,
+                                        send_timezone=a.timezone)
     print(f"approval: {result.get('status')}" + (f" ({result.get('error')})" if result.get("error") else ""))
     return 0 if result.get("status") == "pending_approval" else 2
 

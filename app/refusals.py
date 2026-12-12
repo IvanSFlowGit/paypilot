@@ -32,6 +32,7 @@ REASON_GATES: dict[str, str] = {
     "no_approver_configured": "approval_gate",
     "no_public_base_url": "approval_gate",
     "approval_request_undeliverable": "approval_gate",
+    "bad_send_timezone": "approval_gate",
     # approval.py: a person's decision, and the clock
     "skipped_by_approver": "approval_decision",
     "approval_expired": "approval_gate",

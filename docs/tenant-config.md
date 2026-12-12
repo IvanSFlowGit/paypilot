@@ -263,6 +263,8 @@ list cannot drift from the code.
 | `PAYPILOT_APPROVER_EMAILS` | `approver_emails` | behaviour |
 | `PAYPILOT_APPROVAL_TTL_HOURS` | `approval_ttl_hours` | behaviour |
 | `PAYPILOT_SEND_EMAIL` | `send_enabled` | behaviour |
+| `PAYPILOT_WEEKDAY_SEND` | `weekday_send` | behaviour |
+| `PAYPILOT_SEND_TIMEZONE` | `send_timezone` | behaviour |
 | `PAYPILOT_ALLOWED_RECIPIENTS` | `allowed_recipients` | behaviour |
 | `PAYPILOT_FROM_EMAIL` | `from_address` | behaviour |
 | `PAYPILOT_BUSINESS_NAME` | `business_name` | behaviour |

@@ -266,7 +266,9 @@ CREATE TABLE IF NOT EXISTS {name} (
     resolved_by     TEXT,
     error           TEXT,
     external_id     TEXT,
-    gone_since      TEXT
+    gone_since      TEXT,
+    send_after      TEXT,
+    send_timezone   TEXT
 );""",
     # The early-paid marker. It was a salted key inside ``events``, regenerated per
     # process, so it was lost on every restart. A table keyed on the invoice has
@@ -343,8 +345,10 @@ _INDEX_DDL = (
     # At most one open request per invoice PER TENANT: a Stripe retry storm must
     # not stack five approval emails in the approver's inbox. Global, this index
     # would also tell tenant B that tenant A has a request open for the same id.
-    "CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_one_pending "
-    "ON approvals(tenant_id, invoice_id) WHERE status = 'pending'",
+    # One OPEN request per invoice: a scheduled one is open too.
+    "DROP INDEX IF EXISTS idx_approvals_one_pending",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_one_open "
+    "ON approvals(tenant_id, invoice_id) WHERE status IN ('pending', 'scheduled')",
 )
 
 
@@ -358,6 +362,10 @@ def _apply_schema(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE events ADD COLUMN stripe_created_at TEXT")
     if "tenant_id" in ev_cols and "stripe_request" not in ev_cols:
         conn.execute("ALTER TABLE events ADD COLUMN stripe_request TEXT")
+    ap_cols = {r[1] for r in conn.execute("PRAGMA table_info(approvals)")}
+    for col in ("send_after", "send_timezone"):
+        if "tenant_id" in ap_cols and col not in ap_cols:
+            conn.execute(f"ALTER TABLE approvals ADD COLUMN {col} TEXT")
     for statement in _INDEX_DDL:
         conn.execute(statement)
 
@@ -1138,6 +1146,7 @@ class Store:
         token_hash: str,
         expires_at: str,
         external_id: str | None = None,
+        send_timezone: str | None = None,
     ) -> int | None:
         """Open one approval request. ``None`` when one is already pending.
 
@@ -1152,9 +1161,9 @@ class Store:
                 cur = self._conn.execute(
                     "INSERT INTO approvals (tenant_id, invoice_id, channel, status, recipient, "
                     "subject, body, body_sha256, token_hash, created_at, expires_at, "
-                    "external_id) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "external_id, send_timezone) VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (self.tenant_id, invoice_id, channel, recipient, subject, body,
-                     body_sha256, token_hash, _now(), expires_at, external_id),
+                     body_sha256, token_hash, _now(), expires_at, external_id, send_timezone),
                 )
             except sqlite3.IntegrityError:
                 self._conn.rollback()
@@ -1184,7 +1193,7 @@ class Store:
         belongs in a list view.
         """
         cols = ("id, invoice_id, channel, status, recipient, subject, body_sha256, "
-                "created_at, expires_at, resolved_at, resolved_by, error")
+                "created_at, expires_at, resolved_at, resolved_by, error, send_after, send_timezone")
         if status:
             rows = self._conn.execute(
                 f"SELECT {cols} FROM approvals WHERE tenant_id = ? AND status = ? "
@@ -1198,23 +1207,63 @@ class Store:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def claim_approval(self, approval_id: int, *, by: str, now_iso: str | None = None) -> bool:
-        """Atomically move ``pending -> approved``. True for exactly one caller.
+    def claim_approval(
+        self, approval_id: int, *, by: str, now_iso: str | None = None,
+        only_from: tuple[str, ...] = ("pending",),
+    ) -> bool:
+        """Atomically move an open request to ``approved``. True for exactly one caller.
 
         Expiry is part of the same statement, so an approval cannot be claimed
         in the gap between an expiry check and the update. Two taps, a double
         click and a mail scanner replaying a POST all lose after the first.
         """
         now = now_iso or _now()
+        ph = ",".join("?" for _ in only_from)
         with self._lock:
             cur = self._conn.execute(
-                "UPDATE approvals SET status = 'approved', resolved_at = ?, "
-                "resolved_by = ? WHERE tenant_id = ? AND id = ? AND status = 'pending' "
+                "UPDATE approvals SET status = 'approved', resolved_at = COALESCE(resolved_at, ?), "
+                f"resolved_by = ? WHERE tenant_id = ? AND id = ? AND status IN ({ph}) "
                 "AND expires_at > ?",
-                (now, by, self.tenant_id, int(approval_id), now),
+                (now, by, self.tenant_id, int(approval_id), *only_from, now),
             )
             self._conn.commit()
             return cur.rowcount == 1
+
+    def schedule_approval(
+        self, approval_id: int, *, send_after: str, expires_at: str, by: str,
+    ) -> bool:
+        """``pending -> scheduled``: approved by a person, not to be sent before ``send_after``."""
+        now = _now()
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE approvals SET status = 'scheduled', send_after = ?, expires_at = ?, "
+                "resolved_by = ?, resolved_at = COALESCE(resolved_at, ?) "
+                "WHERE tenant_id = ? AND id = ? AND status = 'pending' AND expires_at > ?",
+                (send_after, expires_at, by, now, self.tenant_id, int(approval_id), now),
+            )
+            self._conn.commit()
+            return cur.rowcount == 1
+
+    def reopen_scheduled(self, approval_id: int, *, token_hash: str, expires_at: str) -> bool:
+        """``scheduled -> pending`` with a new link and deadline, for a person to confirm."""
+        with self._lock:
+            cur = self._conn.execute(
+                "UPDATE approvals SET status = 'pending', resolved_at = NULL, resolved_by = NULL, "
+                "send_after = NULL, token_hash = ?, expires_at = ? "
+                "WHERE tenant_id = ? AND id = ? AND status = 'scheduled'",
+                (token_hash, expires_at, self.tenant_id, int(approval_id)),
+            )
+            self._conn.commit()
+            return cur.rowcount == 1
+
+    def due_scheduled(self, now_iso: str | None = None) -> list[dict]:
+        """Scheduled requests whose send time has arrived, oldest first."""
+        rows = self._conn.execute(
+            "SELECT * FROM approvals WHERE tenant_id = ? AND status = 'scheduled' "
+            "AND send_after <= ? ORDER BY id",
+            (self.tenant_id, now_iso or _now()),
+        ).fetchall()
+        return [dict(r) for r in rows]
 
     def resolve_approval(
         self,
@@ -1223,7 +1272,7 @@ class Store:
         *,
         by: str | None = None,
         error: str | None = None,
-        only_from: tuple[str, ...] = ("pending", "approved"),
+        only_from: tuple[str, ...] = ("pending", "approved", "scheduled"),
     ) -> bool:
         """Set a terminal status. Refuses to rewrite an already-final row."""
         ph = ",".join("?" for _ in only_from)
@@ -1258,12 +1307,12 @@ class Store:
         with self._lock:
             rows = self._conn.execute(
                 "SELECT id, invoice_id FROM approvals WHERE tenant_id = ? "
-                "AND status = 'pending' AND expires_at <= ?",
+                "AND status IN ('pending', 'scheduled') AND expires_at <= ?",
                 (self.tenant_id, now),
             ).fetchall()
             self._conn.execute(
                 "UPDATE approvals SET status = 'expired', resolved_at = ?, "
-                "resolved_by = 'system' WHERE tenant_id = ? AND status = 'pending' "
+                "resolved_by = 'system' WHERE tenant_id = ? AND status IN ('pending', 'scheduled') "
                 "AND expires_at <= ?",
                 (now, self.tenant_id, now),
             )
@@ -1275,12 +1324,13 @@ class Store:
         now = _now()
         with self._lock:
             rows = self._conn.execute(
-                "SELECT id, invoice_id FROM approvals WHERE tenant_id = ? AND status = 'pending'",
+                "SELECT id, invoice_id FROM approvals WHERE tenant_id = ? "
+                "AND status IN ('pending', 'scheduled')",
                 (self.tenant_id,),
             ).fetchall()
             self._conn.execute(
                 "UPDATE approvals SET status = 'expired', resolved_at = ?, resolved_by = ? "
-                "WHERE tenant_id = ? AND status = 'pending'",
+                "WHERE tenant_id = ? AND status IN ('pending', 'scheduled')",
                 (now, by, self.tenant_id),
             )
             self._conn.commit()
@@ -1524,7 +1574,7 @@ class Platform:
     def tenants_with_pending_approvals(self) -> list[str]:
         """Every tenant with an open approval request, for the background sweep."""
         rows = self._db.conn.execute(
-            "SELECT DISTINCT tenant_id FROM approvals WHERE status = 'pending' "
+            "SELECT DISTINCT tenant_id FROM approvals WHERE status IN ('pending', 'scheduled') "
             "ORDER BY tenant_id"
         ).fetchall()
         return [r["tenant_id"] for r in rows]

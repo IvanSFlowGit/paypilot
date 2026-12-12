@@ -21,6 +21,9 @@ pydantic==2.13.4            # request/response models (v2)
 # --- Billing provider ---
 stripe==15.3.0              # billing portal sessions + test clocks for the demo loop
 
+# IANA zones for weekday sending (app/send_window.py); the slim image may not carry them.
+tzdata==2026.5
+
 # --- Consent storage ---
 # Fernet (AES-128-CBC + HMAC) for the PSD2 tokens in app/bank/consent.py. It was
 # ALREADY PRESENT IN THIS VENV AND ABSENT FROM THIS FILE, so that module imported

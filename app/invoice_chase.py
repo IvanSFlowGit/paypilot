@@ -136,8 +136,10 @@ def compose(step: str, record: InvoiceRecord, *, greeting: str, link: str,
             f"It must be paid by {by}. {sentence}\n\nYou can pay here: {link}",
         )
     return (
-        f"Last reminder: {amount} due today",
-        f"Hi {greeting.strip()},\n\nThe balance of {amount} is due today. {sentence}\n\n"
+        # Not "Last reminder": the send check reserves that prefix for the dunning final stage and
+        # blocks it here, and a final step still follows. No "today": an approval can be sent late.
+        f"Payment due {due}: {amount}",
+        f"Hi {greeting.strip()},\n\nThe balance of {amount}, due on {due}, has not been paid yet. {sentence}\n\n"
         f"You can pay by card here: {link}",
     )
 
@@ -156,13 +158,19 @@ def link_for(record: InvoiceRecord, override: str | None = None) -> str:
 
 def request_approval_for(record: InvoiceRecord, step: str, *, recipient: str, greeting: str,
                          link: str | None = None, store, consequence: str | None = None,
-                         deadline: date | None = None, config=None) -> dict:
+                         deadline: date | None = None, config=None,
+                         send_timezone: str | None = None) -> dict:
     """Compose the step and open a human approval for it. Nothing reaches ``recipient`` from here."""
     from app import approval
     link = link_for(record, link)
     subject, body = compose(step, record, greeting=greeting, link=link, consequence=consequence,
                               deadline=deadline)
+    # One open email per invoice: a held earlier step must not go out beside, or after, a later one.
+    for other in STEP_NAMES:
+        if other != step:
+            approval.void_for_invoice(store, f"{record.source}-{record.invoice_no}-{other}",
+                                      reason="superseded_by_another_step")
     return approval.request_approval(
         invoice_id=f"{record.source}-{record.invoice_no}-{step}", recipient=recipient, subject=subject,
-        body=body, link=link, store=store, config=config,
+        body=body, link=link, store=store, send_timezone=send_timezone, config=config,
     )

@@ -56,7 +56,7 @@ import threading
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-from app import tenant_config
+from app import send_window, tenant_config
 from app.audit import audit_security_event
 from app.mailer import (
     STATUS_DRY_RUN,
@@ -79,6 +79,9 @@ _MODES = frozenset({MODE_OFF, MODE_EMAIL, MODE_GMAIL, MODE_IMAP})
 # Approval statuses (the ``approvals.status`` column).
 A_PENDING = "pending"
 A_APPROVED = "approved"
+HOLD_RETRY_MINUTES = 10
+A_SCHEDULED = "scheduled"  # approved by a person, held until a weekday morning
+OPEN_STATES = (A_PENDING, A_SCHEDULED)
 A_SENT = "sent"
 A_SKIPPED = "skipped"
 A_EXPIRED = "expired"
@@ -157,6 +160,7 @@ def request_approval(
     store,
     attempt: int = 1,
     config=None,
+    send_timezone: str | None = None,
 ) -> dict:
     """Open an approval request for one composed message.
 
@@ -213,15 +217,21 @@ def request_approval(
     if not base:
         return _record_refusal(store, invoice_id, "no_public_base_url")
 
+    try:
+        send_window.zone(send_timezone or config.send_timezone)
+    except ValueError:
+        return _record_refusal(store, invoice_id, "bad_send_timezone")
+
     token = secrets.token_hex(24)  # hex: cannot collide with the secret-shape guard
     expires = _iso(_now_dt() + timedelta(hours=ttl_hours(config)))
     approval_id = store.create_approval(
         invoice_id=invoice_id, channel="email", recipient=recipient,
         subject=subject, body=body, token_hash=hash_token(token), expires_at=expires,
+        send_timezone=send_timezone or config.send_timezone or "UTC",
     )
     if approval_id is None:
         # Already waiting on a person. Do not email them a second copy.
-        existing = [a for a in store.approvals_for(invoice_id) if a["status"] == A_PENDING]
+        existing = [a for a in store.approvals_for(invoice_id) if a["status"] in OPEN_STATES]
         return {
             "status": "pending_approval",
             "approval_id": existing[0]["id"] if existing else None,
@@ -268,6 +278,10 @@ def touch_label(subject: str) -> str:
         return "last reminder"
     if str(subject).startswith("Reminder: "):
         return "reminder"
+    if str(subject).startswith("Final notice: "):
+        return "final notice"
+    if str(subject).startswith("Payment due "):
+        return "notice"
     return "first email"
 
 
@@ -307,7 +321,110 @@ def view(approval_id: int, token: str, store) -> dict | None:
     approval = store.get_approval(approval_id)
     if not _token_ok(approval, token):
         return None
+    when = _weekend_hold(approval, store) if approval["status"] == A_PENDING else None
+    if when is not None:
+        approval["would_send"] = send_window.local_text(when, _timezone_of(approval, store))
     return approval
+
+
+def _timezone_of(approval: dict, store) -> str:
+    """The request's timezone, else the tenant's. A bad name is logged and read as UTC, never raised."""
+    name = approval.get("send_timezone") or tenant_config.config_of(store).send_timezone
+    try:
+        send_window.zone(name)
+    except ValueError:
+        _log.error(json.dumps({"event": "bad_send_timezone", "approval_id": approval.get("id")}))
+        return "UTC"
+    return name
+
+
+def _weekend_hold(approval: dict, store) -> datetime | None:
+    """When an approval given now would be sent, if not now. None means send now."""
+    if not tenant_config.config_of(store).weekday_send:
+        return None
+    return send_window.next_send_at(_now_dt(), _timezone_of(approval, store))
+
+
+def send_due(store) -> dict:
+    """Act on every scheduled request whose time has come.
+
+    A Stripe invoice is sent, after the same checks as a tap plus the live paid read. A hand-entered
+    one cannot be checked for payment here, so the approver is asked again and nothing is sent until
+    they press it. Anything that does not send is reported to the approver.
+    """
+    from app.store import tenant_gate
+
+    counts: dict[str, int] = {}
+    for row in store.due_scheduled():
+        gate = tenant_gate(store)
+        if gate != "active":
+            if gate == "blocked":
+                store.resolve_approval(row["id"], A_EXPIRED, by="suspension", only_from=(A_SCHEDULED,))
+            continue
+        try:
+            if row["invoice_id"].startswith(HAND_ENTERED):
+                outcome = _ask_again(row, store)
+            else:
+                outcome = _send_scheduled(row, store)
+        except Exception as exc:  # noqa: BLE001 - one bad row must not strand the others
+            store.resolve_approval(row["id"], A_FAILED, by="system",
+                                   error=f"exception:{type(exc).__name__}", only_from=(A_APPROVED,))
+            _log.error(json.dumps({"event": "scheduled_send_failed", "approval_id": row["id"],
+                                   "error": type(exc).__name__}))
+            outcome = "failed"
+        if outcome:
+            counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
+def _send_scheduled(row: dict, store) -> str | None:
+    if not store.claim_approval(row["id"], by=row.get("resolved_by") or "schedule",
+                                only_from=(A_SCHEDULED,)):
+        return None
+    result = _decide_after_claim(row["id"], row, store)
+    outcome = result["outcome"]
+    if outcome == "held":
+        # Back in the queue for ten minutes' time, not left pending where no sweep looks.
+        later = _now_dt() + timedelta(minutes=HOLD_RETRY_MINUTES)
+        store.schedule_approval(row["id"], send_after=_iso(later), expires_at=row["expires_at"],
+                                by=row.get("resolved_by") or "schedule")
+    elif outcome != "sent":
+        _tell_approvers(
+            store, f"Scheduled email NOT sent ({row['invoice_id']})",
+            f"The email you scheduled for invoice {row['invoice_id']} was not sent.\n\n"
+            f"Reason: {result.get('reason') or outcome}\n",
+        )
+    return outcome
+
+
+def _ask_again(row: dict, store) -> str | None:
+    """Reopen a held hand-entered request and send the approver a fresh link."""
+    base = public_base_url()
+    token = secrets.token_hex(24)
+    expires = _iso(_now_dt() + timedelta(hours=ttl_hours(tenant_config.config_of(store))))
+    if not base or not store.reopen_scheduled(row["id"], token_hash=hash_token(token), expires_at=expires):
+        return None
+    url = f"{base}/approve/{row['id']}?t={token}"
+    link_in_body = tuple(w for w in row["body"].split() if w.startswith("https://"))
+    _tell_approvers(
+        store, f"Still unpaid? Confirm before it sends ({row['invoice_id']})",
+        "It is now a weekday. This invoice was entered by hand, so we cannot see whether it has been "
+        "paid. Nothing has been sent.\n\n"
+        f"To: {row['recipient']}\nSubject: {row['subject']}\n\n"
+        f"--- the exact message ---\n{row['body']}\n--- end of message ---\n\n"
+        f"Check the money, then open this page and press Send or Skip:\n{url}\n",
+        urls=(url, *link_in_body),
+    )
+    return "asked_again"
+
+
+def _tell_approvers(store, subject: str, body: str, urls: tuple[str, ...] = ()) -> None:
+    config = tenant_config.config_of(store)
+    for address in approver_emails(config):
+        result = send_operator_alert(config=config, to=address, subject=subject, body=body,
+                                     allow_exact_urls=urls)
+        if result["status"] != STATUS_SENT:
+            _log.error(json.dumps({"event": "approver_not_told", "status": result["status"]}))
 
 
 def _recheck_before_sending(approval: dict, store) -> str | None:
@@ -383,7 +500,7 @@ def void_for_invoice(store, invoice_id: str, *, reason: str) -> list[int]:
     """
     voided: list[int] = []
     for a in store.approvals_for(invoice_id):
-        if a["status"] not in (A_PENDING, A_APPROVED):
+        if a["status"] not in (A_PENDING, A_APPROVED, A_SCHEDULED):
             continue
         if not store.resolve_approval(a["id"], A_BLOCKED, by="system", error=reason):
             continue
@@ -413,10 +530,10 @@ def decide(
     approval_id: int, token: str, action: str, store, *, by: str = "link",
     principal_authorised: bool = False,
 ) -> dict:
-    """Apply a person's decision. ``action`` is ``approve`` or ``skip``.
+    """Apply a person's decision. ``action`` is ``approve``, ``send_now`` or ``skip``.
 
     Returns ``{"ok", "outcome", ...}``. ``outcome`` is one of ``sent``,
-    ``skipped``, ``blocked``, ``failed``, ``dry_run``, ``expired``,
+    ``scheduled``, ``skipped``, ``blocked``, ``failed``, ``dry_run``, ``expired``,
     ``already_decided``, ``invalid``.
     """
     approval = store.get_approval(approval_id)
@@ -439,11 +556,11 @@ def decide(
     if gate == "blocked":
         # Suspension must not cause a paid customer to be dunned: nothing is sent, and the
         # approval is closed so it cannot be revived by a later resume.
-        store.resolve_approval(approval_id, A_EXPIRED, by="suspension", only_from=(A_PENDING,))
+        store.resolve_approval(approval_id, A_EXPIRED, by="suspension", only_from=OPEN_STATES)
         return {"ok": False, "outcome": "suspended"}
 
     if action == "skip":
-        if store.resolve_approval(approval_id, A_SKIPPED, by=by, only_from=(A_PENDING,)):
+        if store.resolve_approval(approval_id, A_SKIPPED, by=by, only_from=OPEN_STATES):
             store.record_message(
                 invoice_id=approval["invoice_id"], status=STATUS_SUPPRESSED,
                 error="skipped_by_approver",
@@ -451,10 +568,18 @@ def decide(
             return {"ok": True, "outcome": "skipped"}
         return {"ok": False, "outcome": "already_decided", "status": approval["status"]}
 
-    if action != "approve":
+    if action not in ("approve", "send_now"):
         return {"ok": False, "outcome": "invalid"}
 
-    if not store.claim_approval(approval_id, by=by):
+    when = _weekend_hold(approval, store) if action == "approve" else None
+    if when is not None and approval["status"] == A_PENDING and store.schedule_approval(
+        approval_id, send_after=_iso(when), expires_at=_iso(when + timedelta(hours=24)), by=by,
+    ):
+        return {"ok": True, "outcome": "scheduled",
+                "send_at": send_window.local_text(when, _timezone_of(approval, store))}
+
+    claim_from = OPEN_STATES if action == "send_now" else (A_PENDING,)
+    if when is not None or not store.claim_approval(approval_id, by=by, only_from=claim_from):
         fresh = store.get_approval(approval_id)
         if fresh and fresh["status"] == A_PENDING:
             # Still pending but not claimable: past its deadline.
@@ -540,6 +665,7 @@ def sweep(store) -> dict:
             event="approval_expired",
             detail=f"invoice {row['invoice_id']}: nobody decided in time; nothing was sent",
         )
+    scheduled = send_due(store)
     reconciled = {}
     mode = approval_mode(tenant_config.config_of(store))
     if mode == MODE_GMAIL:
@@ -553,7 +679,7 @@ def sweep(store) -> dict:
     from app import reply_watch
 
     replies = reply_watch.run_once(store)
-    return {"expired": len(expired), "gmail": reconciled if mode == MODE_GMAIL else {},
+    return {"expired": len(expired), "scheduled": scheduled, "gmail": reconciled if mode == MODE_GMAIL else {},
             "imap": reconciled if mode == MODE_IMAP else {}, "replies": replies}
 
 
@@ -616,8 +742,10 @@ def start_background_sweep(interval_seconds: int = 60, *, allow_in_tests: bool =
         return False
     multi = tenancy_mode() == "multi"
     from app import reply_watch
+    from app.store import get_store
 
-    if not multi and approval_mode() not in (MODE_GMAIL, MODE_IMAP) and reply_watch.watch_provider() is None:
+    if (not multi and approval_mode() not in (MODE_GMAIL, MODE_IMAP) and reply_watch.watch_provider() is None
+            and not tenant_config.config_of(get_store()).weekday_send):
         return False
     with _reconciler_lock:
         if _reconciler_started:
@@ -662,6 +790,14 @@ button{{flex:1;min-height:48px;font:inherit;font-weight:600;border-radius:8px;bo
 """
 
 
+def _timing_row(approval: dict) -> str:
+    esc = html.escape
+    if approval["status"] == A_SCHEDULED:
+        when = datetime.fromisoformat(approval["send_after"].replace("Z", "+00:00"))
+        return f"<dt>Sends</dt><dd>{esc(send_window.local_text(when, approval.get('send_timezone') or ''))}</dd>"
+    return f"<dt>Decide by</dt><dd>{esc(approval['expires_at'])} UTC</dd>"
+
+
 def render_page(approval: dict | None, token: str, *, notice: str | None = None) -> str:
     """The approval page. Every interpolated value is escaped."""
     esc = html.escape
@@ -675,20 +811,33 @@ def render_page(approval: dict | None, token: str, *, notice: str | None = None)
         f"<dt>Subject</dt><dd>{esc(approval['subject'])}</dd>"
         f"<dt>Invoice</dt><dd>{esc(approval['invoice_id'])}</dd>"
         f"<dt>Status</dt><dd>{esc(approval['status'])}</dd>"
-        f"<dt>Decide by</dt><dd>{esc(approval['expires_at'])} UTC</dd>"
-        "</dl>"
+        + _timing_row(approval)
+        + "</dl>"
         f"<pre>{esc(approval['body'])}</pre>"
     )
     actions = ""
-    if approval["status"] == A_PENDING:
+    if approval["status"] in OPEN_STATES:
         t = esc(token, quote=True)
+        later = approval.get("would_send")
+        if approval["status"] == A_SCHEDULED:
+            buttons = [("send", "send_now", "Send now"), ("skip", "skip", "Cancel, send nothing")]
+            note = "This exact text is what will be sent. Nothing has been sent yet."
+        else:
+            buttons = [("send", "approve", "Send on Monday" if later else "Send this email")]
+            if later:
+                buttons.append(("skip", "send_now", "Send now"))
+            buttons.append(("skip", "skip", "Skip, send nothing"))
+            note = "This exact text is what will be sent. Opening this page sent nothing."
+            if later:
+                note = f"It is the weekend, so this waits until {later}. " + note
+        inner = "".join(
+            f'<button class="{cls}" name="action" value="{val}" type="submit">{label}</button>'
+            for cls, val, label in buttons
+        )
         actions = (
             f'<div class="row"><form method="post" action="/approve/{int(approval["id"])}" style="display:contents">'
-            f'<input type="hidden" name="t" value="{t}">'
-            '<button class="send" name="action" value="approve" type="submit">Send this email</button>'
-            '<button class="skip" name="action" value="skip" type="submit">Skip, send nothing</button>'
-            "</form></div>"
-            '<p class="note">This exact text is what will be sent. Opening this page sent nothing.</p>'
+            f'<input type="hidden" name="t" value="{t}">{inner}</form></div>'
+            f'<p class="note">{esc(note)}</p>'
         )
     return _PAGE.format(content=head + details + actions)
 
@@ -706,6 +855,8 @@ CLOSED_NOTICE = {
 def notice_for(result: dict) -> str:
     """The line shown to the approver for a decision result. Specific only where the reason is known."""
     outcome = result.get("outcome", "")
+    if outcome == "scheduled":
+        return f"Scheduled. It sends {result.get('send_at', 'Monday morning')}. Nothing has been sent yet"
     if outcome == "blocked":
         reason = result.get("reason") or ""
         if reason.startswith("invoice_") and reason.endswith("_at_stripe"):

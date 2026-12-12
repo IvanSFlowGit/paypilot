@@ -1191,8 +1191,8 @@ async def approvals_decide(approval_id: int, request: Request) -> dict:
     except ValueError:
         raise HTTPException(status_code=400, detail="Body is not valid JSON") from None
     action = body.get("action") if isinstance(body, dict) else None
-    if action not in ("approve", "skip"):
-        raise HTTPException(status_code=400, detail="action must be approve or skip")
+    if action not in ("approve", "send_now", "skip"):
+        raise HTTPException(status_code=400, detail="action must be approve, send_now or skip")
     if tenancy_mode() == "single":
         require_admin(request)
         store, by = get_store(), "admin"

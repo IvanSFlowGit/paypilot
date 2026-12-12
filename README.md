@@ -1079,7 +1079,7 @@ on and an app password.
 
 ## Environment: the secrets, and the ones that change behaviour
 
-`app/` reads **71** environment variables. That number comes from
+`app/` reads **73** environment variables. That number comes from
 [`scripts/env_surface.py`](scripts/env_surface.py) rather than from a grep, and
 the difference matters: a grep for `getenv("NAME")` finds 32 and misses the
 ones read through a module constant or a parameter default. The one it missed
@@ -1128,6 +1128,8 @@ the full list.
 | `PAYPILOT_TENANCY` | `single`. In `multi`, `get_store()` raises, so no code path reaches an ambient tenant; a tenant-bound `Store` is required. An unknown value is an error on first store access |
 | `PAYPILOT_LEGACY_TENANT` | read only by `python -m app.migrate_tenancy`. A database holding rows from before tenancy, with this unset, is **refused**: the owning tenant is never guessed |
 | `PAYPILOT_SEND_EMAIL` | **no live mail.** `sending_enabled()` requires `1`, `true` or `yes`; anything else is off. Fails closed |
+| `PAYPILOT_WEEKDAY_SEND` | off: an approval sends at once. Set to `1`, an approval given on a Saturday or Sunday waits for Monday 09:00 in the payer's timezone, then runs the same paid, replied and cancelled checks. The page offers "Send now". Public holidays are not known |
+| `PAYPILOT_SEND_TIMEZONE` | UTC, when a request names no timezone of its own |
 | `PAYPILOT_APPROVAL_MODE` | **a person approves every message before it leaves** (`email`). `off` is the only way to send unattended and must be written out; an unknown value falls back to `email`, never to `off`. Also `gmail` and `imap` ([`docs/approval.md`](docs/approval.md)) |
 | `PAYPILOT_REPLY_WATCH` | off unless set to `imap`, `gmail` or `graph` (single-tenant), or `tenant` (multi-tenant: each tenant is read through its own stored credentials). Reads that mailbox, read-only, from the background sweep, and a real customer reply quoting an invoice's `Reference:` line stops further automated email for it ([`docs/approval.md`](docs/approval.md)). Single-tenant only; credentials are the same `GMAIL_*`, `MS_*` or IMAP settings the draft approval uses |
 | `PAYPILOT_REPLY_WATCH_MINUTES` | minutes between mailbox reads when the reply watch is on (default 10) |

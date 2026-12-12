@@ -45,7 +45,7 @@ TABLES: dict[str, tuple[tuple[str, ...], str]] = {
     "transitions": (("id", "tenant_id", "invoice_id", "from_state", "to_state", "reason", "at"), "id"),
     "approvals": (("id", "tenant_id", "invoice_id", "channel", "status", "recipient", "subject",
                    "body", "body_sha256", "token_hash", "created_at", "expires_at", "resolved_at",
-                   "resolved_by", "error", "external_id", "gone_since"), "id"),
+                   "resolved_by", "error", "external_id", "gone_since", "send_after", "send_timezone"), "id"),
     "early_paid": (("tenant_id", "invoice_id", "seen_at"), "tenant_id, invoice_id"),
 }
 SERIAL_TABLES = ("messages", "transitions", "approvals")

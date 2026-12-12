@@ -148,6 +148,8 @@ def secrets_lines(m: dict, *, admin_token: str, pii_salt: str, stage: str) -> li
         f"PAYPILOT_ALLOWED_RECIPIENTS={'*' if stage == 'live' else allowed}",
         f"PAYPILOT_SEND_EMAIL={'0' if stage == 'dry' else '1'}",
         "PAYPILOT_AI_DISCLOSURE=1",
+        "PAYPILOT_WEEKDAY_SEND=1",
+        "PAYPILOT_SEND_TIMEZONE=Europe/London",
         f"PAYPILOT_BUSINESS_NAME={m['name']}",
         f"PAYPILOT_FROM_EMAIL={m['from_email']}",
         f"PAYPILOT_UPDATE_URL={m['update_url']}",

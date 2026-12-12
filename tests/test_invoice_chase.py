@@ -154,8 +154,8 @@ def test_reminder_wording_is_the_planned_wording():
 def test_notice_carries_the_operators_sentence_and_the_link():
     subject, body = chase.compose("notice", rec(), greeting="Sam", link=LINK,
                                   consequence="The site stays offline until the balance is paid.")
-    assert subject.startswith("Last reminder: ")
-    assert "due today. The site stays offline until the balance is paid." in body
+    assert subject == "Payment due 12 December: $583.26"
+    assert "due on 12 December, has not been paid yet. The site stays offline until the balance is paid." in body
     assert body.endswith(LINK)
 
 
@@ -302,6 +302,27 @@ def test_pressing_send_on_a_hand_entered_invoice_mails_the_payer_once(monkeypatc
     result = approval.decide(out["approval_id"], token, "approve", store)
     assert result["outcome"] == "sent"
     assert [p["to"] for p in sent].count([RECIPIENT]) == 1
+
+
+def test_the_notice_still_sends_after_a_reminder_went_out(monkeypatch):
+    """The send-time recheck blocked every notice that followed a reminder (stage_changed_since_request)."""
+    from app import approval
+
+    monkeypatch.setenv("PAYPILOT_SEND_EMAIL", "1")
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("PAYPILOT_ALLOWED_RECIPIENTS", RECIPIENT)
+    monkeypatch.setenv("PAYPILOT_APPROVER_EMAILS", APPROVER)
+    monkeypatch.setenv("PAYPILOT_PUBLIC_BASE_URL", BASE)
+    monkeypatch.setenv("PAYPILOT_ALLOWED_LINK_HOSTS", "pay.example.test")
+    sent: list[dict] = []
+    monkeypatch.setattr("httpx.post", lambda url, json=None, headers=None, timeout=None: (sent.append(json), _Resp())[1])
+    store = get_store()
+    for step, extra in (("reminder", {}), ("notice", {"consequence": "The site goes offline."})):
+        out = chase.request_approval_for(rec(), step, recipient=RECIPIENT, greeting="Sam",
+                                         link=LINK, store=store, **extra)
+        token = sent[-1]["text"].split("?t=")[1].split()[0]
+        assert approval.decide(out["approval_id"], token, "approve", store)["outcome"] == "sent"
+    assert [p["to"] for p in sent].count([RECIPIENT]) == 2
 
 
 def test_the_follow_ups_do_not_promise_that_no_account_is_needed():

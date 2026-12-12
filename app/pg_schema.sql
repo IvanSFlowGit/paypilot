@@ -107,8 +107,13 @@ CREATE TABLE IF NOT EXISTS approvals (
     resolved_by     TEXT,
     error           TEXT,
     external_id     TEXT,
-    gone_since      TEXT
+    gone_since      TEXT,
+    send_after      TEXT,
+    send_timezone   TEXT
 );
+
+ALTER TABLE approvals ADD COLUMN IF NOT EXISTS send_after TEXT;
+ALTER TABLE approvals ADD COLUMN IF NOT EXISTS send_timezone TEXT;
 
 CREATE TABLE IF NOT EXISTS early_paid (
     tenant_id  TEXT NOT NULL,
@@ -125,8 +130,9 @@ CREATE INDEX IF NOT EXISTS idx_messages_invoice ON messages(tenant_id, invoice_i
 CREATE INDEX IF NOT EXISTS idx_messages_provider_id ON messages(provider_message_id);
 CREATE INDEX IF NOT EXISTS idx_transitions_invoice ON transitions(tenant_id, invoice_id);
 CREATE INDEX IF NOT EXISTS idx_approvals_invoice ON approvals(tenant_id, invoice_id);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_one_pending
-    ON approvals(tenant_id, invoice_id) WHERE status = 'pending';
+DROP INDEX IF EXISTS idx_approvals_one_pending;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_approvals_one_open
+    ON approvals(tenant_id, invoice_id) WHERE status IN ('pending', 'scheduled');
 
 -- -- platform tables ----------------------------------------------------------------------------
 

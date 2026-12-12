@@ -115,6 +115,8 @@ TENANT_ENV_FIELDS: dict[str, str] = {
     "PAYPILOT_APPROVER_EMAILS": "approver_emails",
     "PAYPILOT_APPROVAL_TTL_HOURS": "approval_ttl_hours",
     "PAYPILOT_SEND_EMAIL": "send_enabled",
+    "PAYPILOT_WEEKDAY_SEND": "weekday_send",
+    "PAYPILOT_SEND_TIMEZONE": "send_timezone",
     "PAYPILOT_ALLOWED_RECIPIENTS": "allowed_recipients",
     "PAYPILOT_FROM_EMAIL": "from_address",
     "PAYPILOT_BUSINESS_NAME": "business_name",
@@ -266,6 +268,10 @@ class TenantConfig:
     approval_ttl_hours: int = DEFAULT_TTL_HOURS
     approver_emails: tuple[str, ...] = ()
     send_enabled: bool = False
+    #: An approval given on a Saturday or Sunday waits for Monday 09:00 (app/send_window.py).
+    weekday_send: bool = False
+    #: The payer's IANA timezone when the request names none. Blank means UTC.
+    send_timezone: str = ""
     allowed_recipients: tuple[str, ...] = ()
     from_address: str = DEFAULT_FROM
     business_name: str = ""
@@ -427,7 +433,7 @@ _BEHAVIOUR_FIELDS = (
     "ai_disclosure", "max_touches", "send_cooldown_hours", "high_value_annual",
     "llm_draft", "llm_budget_usd", "gmail_grace_minutes", "imap_host", "imap_port",
     "imap_user", "imap_security", "imap_drafts_folder", "imap_sent_folder",
-    "allowed_from_domains",
+    "allowed_from_domains", "weekday_send", "send_timezone",
 )
 
 #: Platform-level values a tenant may never set. The send switch and the recipient
@@ -631,7 +637,7 @@ def _coerce(name: str, value: Any) -> Any:
         return _budget(str(value))
     if name == "imap_port":
         return _port(str(value))
-    if name == "send_enabled" or name == "llm_draft":
+    if name in ("send_enabled", "llm_draft", "weekday_send"):
         return bool(value) if isinstance(value, bool) else _switch_on(str(value))
     return str(value).strip()
 
