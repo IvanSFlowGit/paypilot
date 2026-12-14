@@ -415,6 +415,11 @@ _STATIC_DIR = Path(__file__).resolve().parent / "static"
 # Serve static assets (the OG preview image). The landing page itself is served
 # by the explicit "/" route below so it can stay the site root.
 app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
+app.mount(
+    "/wholesale-ar-demo",
+    StaticFiles(directory=_STATIC_DIR / "wholesale-ar-demo", html=True),
+    name="wholesale-ar-demo",
+)
 
 # Response hardening: conservative headers for a public demo. The CSP allows the
 # page's inline <style>/<script> and inline-SVG favicon, but locks everything
