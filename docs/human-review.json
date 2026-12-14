@@ -13,11 +13,8 @@
     "app/static/pricing.html": "316971617d230f684329b0ca8e94a6b611e7d6e2aab034eed3cc0268faf9be1e",
     "app/static/refusals-sample.html": "d0b3b5e9c2c8d5e6e89c92e74c34e0ea152fc528fdb0c70b825d84f89fa47cb5",
     "app/static/robots.txt": "ac10bd35bc490b7fcde2082aa1279c062f44c1e058eb6b42388e270279828945",
-    "app/static/terms.html": "c162548abcc1aa1b5e4cec0434306c7464d4e4b7a405158fe4e0f4d21d205ccc",
-    "app/static/wholesale-ar-demo/app.js": "dcfffebe1a4d7c4578920ad016ae917829e34cfeb39721fe6c9a1fde79c77634",
-    "app/static/wholesale-ar-demo/index.html": "6dd40cc763e2342065d4d5cd3024497ad88caa1f748a0f91c1f4a7103256eea6",
-    "app/static/wholesale-ar-demo/style.css": "863503ce98363f5dba42bc9c3cad9fc10f47c2e169d35441afaa029f7a7dfaf0"
+    "app/static/terms.html": "c162548abcc1aa1b5e4cec0434306c7464d4e4b7a405158fe4e0f4d21d205ccc"
   },
-  "reviewed_at": "2026-12-14T19:55:31+00:00",
+  "reviewed_at": "2026-12-11T18:38:57+00:00",
   "reviewer": "IvanSFlowGit"
 }
