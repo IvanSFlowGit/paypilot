@@ -443,6 +443,26 @@ _SECURITY_HEADERS = {
     ),
 }
 
+# First-party analytics. Off unless FPH_ANALYTICS_HOST names a host on this product's own
+# domain; anything else is ignored, so the policy cannot be widened to a third party by a
+# mistyped variable. When on, only script-src and connect-src gain that one host.
+_ANALYTICS_HOST_RE = re.compile(r"^[a-z0-9-]+\.failedpaymenthelper\.com$")
+
+
+def _page_csp(base: str, host: str | None) -> str:
+    """Return base with one analytics host added to script-src and connect-src."""
+    if not host or not _ANALYTICS_HOST_RE.match(host):
+        return base
+    origin = f"https://{host}"
+    return base.replace("script-src 'self';", f"script-src 'self' {origin};").replace(
+        "connect-src 'self';", f"connect-src 'self' {origin};"
+    )
+
+
+_PAGE_CSP = _page_csp(
+    _SECURITY_HEADERS["Content-Security-Policy"], os.environ.get("FPH_ANALYTICS_HOST", "").strip().lower()
+)
+
 # Swagger UI (/docs) and ReDoc load their assets from jsDelivr, which the strict
 # same-origin CSP above would block, leaving the reviewer-facing API docs blank.
 # These paths get a scoped CSP that additionally trusts that one CDN.
@@ -765,6 +785,8 @@ async def add_security_headers(request: Request, call_next):
     for key, value in _SECURITY_HEADERS.items():
         if key == "Content-Security-Policy" and request.url.path in _DOCS_PATHS:
             response.headers.setdefault(key, _DOCS_CSP)
+        elif key == "Content-Security-Policy":
+            response.headers.setdefault(key, _PAGE_CSP)
         else:
             response.headers.setdefault(key, value)
     response.headers.setdefault("X-Process-Time", f"{elapsed_ms:.1f}ms")
