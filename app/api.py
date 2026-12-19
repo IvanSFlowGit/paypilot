@@ -1085,6 +1085,12 @@ def terms() -> FileResponse:
     return FileResponse(_STATIC_DIR / "terms.html")
 
 
+@app.get("/wholesale", include_in_schema=False)
+def wholesale() -> FileResponse:
+    """The wholesale operator offer. Reached by link only: noindex, not in the sitemap."""
+    return FileResponse(_STATIC_DIR / "wholesale.html")
+
+
 @app.get("/billing/update", include_in_schema=False)
 def billing_update() -> FileResponse:
     """Static stand-in for the hosted card-update flow.
