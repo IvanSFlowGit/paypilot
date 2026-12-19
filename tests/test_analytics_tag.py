@@ -62,3 +62,15 @@ def test_bad_id_is_refused_and_nothing_is_written(tmp_path, bad_id):
 def test_foreign_host_is_refused(tmp_path):
     with pytest.raises(ValueError):
         add_tracker.apply(_site(tmp_path), "stats.example.com", ID)
+
+
+def test_served_policy_follows_the_environment_at_request_time(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    c = TestClient(api.app)
+    monkeypatch.delenv("FPH_ANALYTICS_HOST", raising=False)
+    assert "failedpaymenthelper.com" not in c.get("/static/index.html").headers["content-security-policy"]
+    monkeypatch.setenv("FPH_ANALYTICS_HOST", "stats.failedpaymenthelper.com")
+    assert "https://stats.failedpaymenthelper.com" in c.get("/static/index.html").headers["content-security-policy"]
+    monkeypatch.setenv("FPH_ANALYTICS_HOST", "stats.example.com")
+    assert "example.com" not in c.get("/static/index.html").headers["content-security-policy"]

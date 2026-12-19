@@ -459,9 +459,12 @@ def _page_csp(base: str, host: str | None) -> str:
     )
 
 
-_PAGE_CSP = _page_csp(
-    _SECURITY_HEADERS["Content-Security-Policy"], os.environ.get("FPH_ANALYTICS_HOST", "").strip().lower()
-)
+def _current_csp() -> str:
+    """Read per request, never at import, so the setting follows the running environment."""
+    return _page_csp(
+        _SECURITY_HEADERS["Content-Security-Policy"], os.environ.get("FPH_ANALYTICS_HOST", "").strip().lower()
+    )
+
 
 # Swagger UI (/docs) and ReDoc load their assets from jsDelivr, which the strict
 # same-origin CSP above would block, leaving the reviewer-facing API docs blank.
@@ -786,7 +789,7 @@ async def add_security_headers(request: Request, call_next):
         if key == "Content-Security-Policy" and request.url.path in _DOCS_PATHS:
             response.headers.setdefault(key, _DOCS_CSP)
         elif key == "Content-Security-Policy":
-            response.headers.setdefault(key, _PAGE_CSP)
+            response.headers.setdefault(key, _current_csp())
         else:
             response.headers.setdefault(key, value)
     response.headers.setdefault("X-Process-Time", f"{elapsed_ms:.1f}ms")
