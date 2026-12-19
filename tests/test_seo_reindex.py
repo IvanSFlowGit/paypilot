@@ -25,8 +25,9 @@ _spec.loader.exec_module(seo)
 
 SITEMAP = ROOT / "app" / "static" / "sitemap.xml"
 #: Pages that are deliberately not in the sitemap: the root is submitted as "/",
-#: og is a share-card fragment, and billing-update is a stand-in reached by link.
-NOT_INDEXED = {"index", "og", "billing-update"}
+#: og is a share-card fragment, billing-update is a stand-in reached by link, and wholesale is a
+#: private offer page shared by link only (noindex) until it is approved for indexing.
+NOT_INDEXED = {"index", "og", "billing-update", "wholesale"}
 
 
 def _sitemap_locs() -> list[str]:

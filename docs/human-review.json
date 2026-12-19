@@ -16,8 +16,9 @@
     "app/static/terms.html": "c162548abcc1aa1b5e4cec0434306c7464d4e4b7a405158fe4e0f4d21d205ccc",
     "app/static/wholesale-ar-demo/app.js": "dcfffebe1a4d7c4578920ad016ae917829e34cfeb39721fe6c9a1fde79c77634",
     "app/static/wholesale-ar-demo/index.html": "6dd40cc763e2342065d4d5cd3024497ad88caa1f748a0f91c1f4a7103256eea6",
-    "app/static/wholesale-ar-demo/style.css": "863503ce98363f5dba42bc9c3cad9fc10f47c2e169d35441afaa029f7a7dfaf0"
+    "app/static/wholesale-ar-demo/style.css": "863503ce98363f5dba42bc9c3cad9fc10f47c2e169d35441afaa029f7a7dfaf0",
+    "app/static/wholesale.html": "61856cc9a39da42f5cb340fea06e5d1c4a692715ddafce38ab84072bfd19eca8"
   },
-  "reviewed_at": "2026-12-19T16:52:06+00:00",
+  "reviewed_at": "2026-12-19T19:26:58+00:00",
   "reviewer": "IvanSFlowGit"
 }
