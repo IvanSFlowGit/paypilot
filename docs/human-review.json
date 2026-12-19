@@ -1,10 +1,10 @@
 {
   "files": {
     "app/static/9bb79b93b9818189cfe6fe608bea1bca.txt": "5d2174920ef6378b5b0e70df64af3313c0ff1fd4a1d650ab59f09fd243e406c6",
-    "app/static/ach-returns.html": "c5b31a920ed7234c09c7f3cef500fc4905d6fb9a52ef5b94e98a65b56760bac7",
-    "app/static/billing-update.html": "2d4884fa3ee42c312097929d8b416249452de72c41ad1a3c55f05b3520b09b5e",
-    "app/static/card-agent.html": "35053cf0559b248c22d9f08e07cbe634e37d84688c5e21c31e3d79ac7839228f",
-    "app/static/index.html": "24e841a101f0a4c1d94566b1d392a60af16563ef0478412f7115dec73335ee57",
+    "app/static/ach-returns.html": "f6bd48ec8c8baddffa56e08d2fe74b9e5acb9451a5e4438af12265a4ba0cf06f",
+    "app/static/billing-update.html": "0ac994bab75bbbab15318bad0975dfb6120446936a7437413fadcf1b66b6e2b3",
+    "app/static/card-agent.html": "3365eb7f0f6711bd1c3e85a741ecf75bd8a914b5f62ea2931315da50f4929454",
+    "app/static/index.html": "de86e305460bbc7c2a2f6a3ae1312886f666c0fabf4d10f180e3f6dd87ad5489",
     "app/static/llms-full.txt": "1cb679ebe98bccec303e42be537b3791aadb7befb017a947e89438cd6c796c22",
     "app/static/llms.txt": "151fdf0c5aaf10a420012d6f3274476dfe745902eac888314c74ac702c451958",
     "app/static/loadtest.html": "65019a9131217cf644a4d7e6b600be7c1383d134ad574584283ae2a0062a828d",
@@ -18,6 +18,6 @@
     "app/static/wholesale-ar-demo/index.html": "6dd40cc763e2342065d4d5cd3024497ad88caa1f748a0f91c1f4a7103256eea6",
     "app/static/wholesale-ar-demo/style.css": "863503ce98363f5dba42bc9c3cad9fc10f47c2e169d35441afaa029f7a7dfaf0"
   },
-  "reviewed_at": "2026-12-14T19:55:31+00:00",
+  "reviewed_at": "2026-12-19T16:52:06+00:00",
   "reviewer": "IvanSFlowGit"
 }
