@@ -1079,7 +1079,7 @@ on and an app password.
 
 ## Environment: the secrets, and the ones that change behaviour
 
-`app/` reads **73** environment variables. That number comes from
+`app/` reads **74** environment variables. That number comes from
 [`scripts/env_surface.py`](scripts/env_surface.py) rather than from a grep, and
 the difference matters: a grep for `getenv("NAME")` finds 32 and misses the
 ones read through a module constant or a parameter default. The one it missed
@@ -1149,6 +1149,7 @@ the full list.
 | `PAYPILOT_MAX_TOUCHES`, `PAYPILOT_SEND_COOLDOWN_HOURS` | the built-in send cap and cooldown |
 | `PAYPILOT_AI_DISCLOSURE` | the built-in disclosure line on outbound copy |
 | `PAYPILOT_ALLOW_UNSIGNED_WEBHOOKS` | signature verification is required, which is the safe default |
+| `FPH_ANALYTICS_HOST` | analytics is off and the page policy stays same-origin only. Set it to a subdomain of `failedpaymenthelper.com` and only that one host is added to `script-src` and `connect-src`; any other value is ignored |
 | `PAYPILOT_FAKE_BANK` | the offline fake provider is off, and `app/bank/fake.py` raises rather than defaulting on because it "must never be reachable by a configuration typo" |
 
 ### Store paths, and why they are in `fly.toml`
