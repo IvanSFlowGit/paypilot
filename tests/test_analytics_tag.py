@@ -80,10 +80,11 @@ def test_regenerating_the_ach_page_keeps_the_analytics_tag(tmp_path, monkeypatch
     spec2 = importlib.util.spec_from_file_location("render_ach_page", ROOT / "scripts" / "render_ach_page.py")
     gen = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(gen)
-    plain = gen.render()
-    tagged = plain.replace("</head>", add_tracker.tag("stats.failedpaymenthelper.com", ID) + "</head>")
     committed = tmp_path / "ach-returns.html"
-    monkeypatch.setattr(gen, "OUT", committed)
+    monkeypatch.setattr(gen, "OUT", committed)  # nothing committed yet, so the raw render has no tag
+    plain = gen.render()
+    assert "data-website-id" not in plain
+    tagged = plain.replace("</head>", add_tracker.tag("stats.failedpaymenthelper.com", ID) + "</head>")
     committed.write_text(tagged, encoding="utf-8")
     assert gen.render() == tagged  # a fixpoint: regenerating changes nothing
     committed.write_text(plain, encoding="utf-8")
