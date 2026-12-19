@@ -17,6 +17,7 @@ fails the build on a comment in a public asset.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -228,7 +229,21 @@ def render() -> str:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from page_meta import add_meta  # noqa: E402
 
-    return add_meta(_render_raw(), "TechArticle")
+    return _keep_tracker(add_meta(_render_raw(), "TechArticle"))
+
+
+_TRACKER = re.compile(r'<script defer src="https://[a-z0-9-]+\.failedpaymenthelper\.com/script\.js" data-website-id="[0-9a-f-]{36}"></script>\n')
+
+
+def _keep_tracker(html: str) -> str:
+    """The analytics tag is added by scripts/add_tracker.py, not by this generator. Carry over the
+    one already in the committed page so regenerating never silently removes it."""
+    if not OUT.is_file():
+        return html
+    found = _TRACKER.search(OUT.read_text(encoding="utf-8"))
+    if not found or _TRACKER.search(html) or html.count("</head>") != 1:
+        return html
+    return html.replace("</head>", found.group(0) + "</head>")
 
 
 def render_doc() -> str:

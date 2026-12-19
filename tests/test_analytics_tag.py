@@ -74,3 +74,17 @@ def test_served_policy_follows_the_environment_at_request_time(monkeypatch):
     assert "https://stats.failedpaymenthelper.com" in c.get("/static/index.html").headers["content-security-policy"]
     monkeypatch.setenv("FPH_ANALYTICS_HOST", "stats.example.com")
     assert "example.com" not in c.get("/static/index.html").headers["content-security-policy"]
+
+
+def test_regenerating_the_ach_page_keeps_the_analytics_tag(tmp_path, monkeypatch):
+    spec2 = importlib.util.spec_from_file_location("render_ach_page", ROOT / "scripts" / "render_ach_page.py")
+    gen = importlib.util.module_from_spec(spec2)
+    spec2.loader.exec_module(gen)
+    plain = gen.render()
+    tagged = plain.replace("</head>", add_tracker.tag("stats.failedpaymenthelper.com", ID) + "</head>")
+    committed = tmp_path / "ach-returns.html"
+    monkeypatch.setattr(gen, "OUT", committed)
+    committed.write_text(tagged, encoding="utf-8")
+    assert gen.render() == tagged  # a fixpoint: regenerating changes nothing
+    committed.write_text(plain, encoding="utf-8")
+    assert gen.render() == plain and "data-website-id" not in gen.render()
