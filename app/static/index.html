@@ -11,7 +11,7 @@
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://failedpaymenthelper.com/" />
 <meta property="og:title" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
-<meta property="og:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, a drafted plain-text follow-up for each invoice, and nothing sent until you approve it." />
+<meta property="og:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, plain-text follow-ups drafted for you, and nothing sent until you approve it." />
 <meta property="og:image" content="https://failedpaymenthelper.com/static/og.png" />
 <meta property="og:image:width" content="2400" />
 <meta property="og:image:height" content="1260" />
@@ -20,7 +20,7 @@
 <meta property="og:locale" content="en_US" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
-<meta name="twitter:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, a drafted plain-text follow-up for each invoice, and nothing sent until you approve it." />
+<meta name="twitter:description" content="Overdue wholesale invoices from a Shopify CSV export: one ageing report, plain-text follow-ups drafted for you, and nothing sent until you approve it." />
 <meta name="twitter:image" content="https://failedpaymenthelper.com/static/og.png" />
 <meta name="twitter:image:alt" content="Failed Payment Helper - overdue Net 30/60 Shopify invoices" />
 <meta name="author" content="Ivan Skachek" />
@@ -36,7 +36,7 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
   "url": "https://failedpaymenthelper.com/",
-  "description": "Overdue invoice follow-up for Shopify brands selling wholesale on Net 30 or Net 60 terms. It reads an order or invoice CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. A person approves every message and nothing is sent by default. A project with no paying clients yet.",
+  "description": "Overdue invoice follow-up for Shopify brands selling wholesale on Net 30 or Net 60 terms. It reads an order or invoice CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for the ones that are safe to chase and have a link to pay. A person approves every message and nothing is sent by default. A project with no paying clients yet.",
   "featureList": [
     "Reads an order or invoice CSV export; the columns are mapped once and each rejected row is reported with its line number",
     "Ageing report: invoices and amounts not yet due and 1 to 7, 8 to 30, 31 to 60 and over 60 days late",
@@ -66,7 +66,7 @@
     {
       "@type": "Question",
       "name": "What is Failed Payment Helper?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent until a person approves it. It has no paying clients yet." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for the ones that are safe to chase and have a link to pay. Nothing is sent until a person approves it. It has no paying clients yet." }
     },
     {
       "@type": "Question",
@@ -81,7 +81,7 @@
     {
       "@type": "Question",
       "name": "How is this different from Shopify's own payment reminders?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message." }
+      "acceptedAnswer": { "@type": "Answer", "text": "Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire, unless you set that up with a saved card. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message." }
     },
     {
       "@type": "Question",
@@ -324,6 +324,26 @@
   .how-grid .card p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
   .how-grid .card .ic { font-size: 22px; }
 
+  .offer { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--brand); padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; align-items: start; }
+  .offer h2 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; }
+  .offer p { font-size: 17px; margin: 0; color: var(--ink); text-wrap: pretty; }
+  .offer .btn { display: inline-block; margin-top: 14px; }
+  .parent-link { margin: 18px 0 8px; font-size: 17px; }
+  .parent-link a { font-weight: 600; }
+  @media (max-width: 780px) { .offer { grid-template-columns: 1fr; padding: 18px; } }
+  @media (max-width: 480px) {
+    .wrap header.top { padding: 12px 0; }
+    .wrap .top nav { gap: 3px 14px; }
+    .wrap header.top:has(nav > a:nth-child(6)) .logo { font-size: 23px; gap: 10px; }
+    .wrap header.top:has(nav > a:nth-child(6)) .logo small { font-size: 13px !important; }
+    .wrap .hero { padding: 14px 0 16px; }
+    .wrap .hero h1 { font-size: 28px; margin: 6px 0 10px; }
+    .wrap .hero .lede { font-size: 17px; margin: 0 0 12px; }
+    .wrap .hero .cta-row { margin-top: 16px; }
+    .offer { padding: 14px 18px 18px; }
+    .offer .btn { width: 100%; text-align: center; margin-top: 12px; }
+  }
+
   .faq { display: grid; gap: 12px; margin-top: 18px; }
   .faq details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
   .faq summary { cursor: pointer; font-weight: 600; font-size: 15.5px; color: var(--ink); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
@@ -353,7 +373,7 @@
       <a href="/docs">API docs</a>
       <a href="/pricing">Pricing</a>
       <a href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-hire" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV</a>
+      <a class="nav-hire" href="/wholesale">Free ageing report</a>
     </nav>
   </header>
 
@@ -362,24 +382,38 @@
     <h1>Know which wholesale accounts are late, and send the follow-up you approved</h1>
     <p class="lede">
       Export your Shopify orders or wholesale invoices as a CSV. Failed Payment Helper shows which Net 30 and Net 60
-      invoices are overdue and by how much, then drafts a plain-text follow-up for each one.
+      invoices are overdue and by how much, then drafts a plain-text follow-up for the ones
+      that are safe to chase and have a link to pay.
     </p>
     <p class="lede">
       You read every message and approve it. Nothing goes out until you do.
     </p>
     <div class="cta-row">
-      <a class="btn primary" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
       <a class="btn" href="#how">See how it works</a>
       <a class="textlink" href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">Source</a>
     </div>
   </section>
+
+  <section class="offer" id="offer" aria-label="What we offer">
+    <div>
+      <h2>Free ageing report.</h2>
+      <p>See which wholesale invoices are ageing before they turn into bad debt.</p>
+      <a class="btn primary" href="/wholesale">Get my free ageing report</a>
+    </div>
+    <div>
+      <h2>Start with a €199 pilot.</h2>
+      <p>For 30 days you get a weekly ageing update and follow-up drafts. Nothing goes out until you approve it.</p>
+    </div>
+  </section>
+
+  <p class="parent-link" id="parent"><a href="https://streamflow.solutions/failed-payment-recovery" target="_blank" rel="noopener">Built by Streamflow. See how Streamflow helps teams recover failed payments and keep revenue moving.</a></p>
 
   <section class="how" id="native">
     <h2>Why Shopify's own reminders are not the whole answer</h2>
     <p class="sub" style="max-width:680px">
       Shopify already does part of this, and you should keep using it. When an order's payment terms run out it is
       marked Overdue, and you can have Shopify email the customer a payment reminder. Shopify does not take the payment
-      for you when the terms expire.
+      for you when the terms expire, unless you set that up with a saved card.
     </p>
     <p class="sub" style="max-width:680px">
       It leaves the judgement to you: how much money is late across all your wholesale accounts, which invoice
@@ -422,7 +456,7 @@
     <div class="faq">
       <details open>
         <summary>What is Failed Payment Helper?</summary>
-        <p>Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent until a person approves it. It has no paying clients yet.</p>
+        <p>Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 terms follow up on overdue invoices. It reads a CSV export, reports which invoices are late and by how much, and drafts a plain-text follow-up for the ones that are safe to chase and have a link to pay. Nothing is sent until a person approves it. It has no paying clients yet.</p>
       </details>
       <details>
         <summary>Does Failed Payment Helper connect to my Shopify store?</summary>
@@ -434,7 +468,7 @@
       </details>
       <details>
         <summary>How is this different from Shopify's own payment reminders?</summary>
-        <p>Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message.</p>
+        <p>Shopify marks an order on payment terms as Overdue when the terms run out, can email the customer a payment reminder, and does not take the payment for you when the terms expire, unless you set that up with a saved card. Keep using it. Failed Payment Helper adds one ageing report across all your wholesale invoices, a reminder before the due date, a notice on it and a final note 14 days after, and it stops for any account that disputes, replies or has a payment on its way. You approve every message.</p>
       </details>
       <details>
         <summary>What does Failed Payment Helper refuse to do?</summary>
@@ -509,15 +543,15 @@
 
   <section class="how" id="hire">
     <h2>Start with one CSV</h2>
-    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet. The way in is one CSV from one merchant, with you approving every follow-up. It is a working product, offered for a platform fee plus a fee per recovered payment.</p>
+    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet. The way in is one CSV from one merchant, with you approving every follow-up. It is a working product, offered for a platform fee plus a fee per recovered payment. The €199 pilot is flat, with no recovery fee.</p>
     <div class="cta-row">
-      <a class="btn primary" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
+      <a class="btn primary" href="/wholesale">Get my free ageing report</a>
       <a class="btn" href="/pricing">See pricing</a>
       <a class="btn" href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">View the source</a>
     </div>
     <p class="sub" style="max-width:640px;font-size:13.5px">
       Built by <a href="https://www.linkedin.com/in/ivansflow/" target="_blank" rel="noopener">Ivan Skachek</a>.
-      Questions, or a CSV you would like looked at: <a href="mailto:ivan@streamflow.solutions">ivan@streamflow.solutions</a>.
+      Questions: <a href="mailto:ivan@streamflow.solutions">ivan@streamflow.solutions</a>.
     </p>
   </section>
 

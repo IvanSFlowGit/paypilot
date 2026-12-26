@@ -68,7 +68,7 @@
   body { font-family:var(--sans); background:var(--bg); color:var(--ink); line-height:1.6; -webkit-font-smoothing:antialiased; }
   a { color:var(--brand); text-decoration:none; } a:hover { text-decoration:underline; }
   .wrap { max-width:820px; margin:0 auto; padding:0 22px 64px; }
-  header.top { display:flex; align-items:center; justify-content:space-between; padding:20px 0; }
+  header.top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; padding:20px 0; }
   .logo { display:flex; align-items:center; gap:11px; font-weight:700; font-size:18px; }
   .logo .mark { width:30px; height:30px; border-radius:9px; background:var(--brand); display:grid; place-items:center; color:#06122b; font-weight:800; }
   .top nav { display:flex; gap:18px; font-size:14px; } .top nav a { color:var(--muted); }
@@ -104,7 +104,8 @@
   <h1>A platform fee, plus a fee <span class="grad">per recovered payment.</span></h1>
   <p class="lede">
     For overdue Net 30 and Net 60 wholesale invoices, the way in is one CSV from one merchant,
-    with you approving every follow-up before it goes out.
+    with you approving every follow-up before it goes out. You can start with a 30-day pilot for €199 flat,
+    with no recovery fee.
   </p>
 
   <div class="card hero-price">
@@ -113,7 +114,7 @@
       The platform fee depends on how many invoices are chased. The second fee applies only to an
       invoice that is paid after a follow-up. Both are written into your engagement before anything starts.
     </p>
-    <a class="btn" href="mailto:ivan@streamflow.solutions?subject=Sample%20CSV%20review">Send a sample CSV for review</a>
+    <a class="btn" href="/wholesale">Get my free ageing report</a>
     <a class="btn ghost" href="/#how">How it works</a>
   </div>
 

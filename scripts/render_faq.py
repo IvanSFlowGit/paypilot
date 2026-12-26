@@ -51,8 +51,8 @@ FAQ: tuple[dict[str, str], ...] = (
         "answer": (
             "Failed Payment Helper helps Shopify brands that sell wholesale on Net 30 or Net 60 "
             "terms follow up on overdue invoices. It reads a CSV export, reports which invoices are "
-            "late and by how much, and drafts a plain-text follow-up for each one. Nothing is sent "
-            "until a person approves it. It has no paying clients yet."
+            "late and by how much, and drafts a plain-text follow-up for the ones that are safe to "
+            "chase and have a link to pay. Nothing is sent until a person approves it. It has no paying clients yet."
         ),
     },
     {
@@ -77,7 +77,7 @@ FAQ: tuple[dict[str, str], ...] = (
         "answer": (
             "Shopify marks an order on payment terms as Overdue when the terms run out, can email "
             "the customer a payment reminder, and does not take the payment for you when the terms "
-            "expire. Keep using it. Failed Payment Helper adds one ageing report across all your "
+            "expire, unless you set that up with a saved card. Keep using it. Failed Payment Helper adds one ageing report across all your "
             "wholesale invoices, a reminder before the due date, a notice on it and a final note "
             "14 days after, and it stops for any account that disputes, replies or has a payment "
             "on its way. You approve every message."
