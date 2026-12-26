@@ -17,12 +17,13 @@ Four rules, all refusing:
 
     scripts/check_public_repo.py --staged            pre-commit: staged paths and added lines
     scripts/check_public_repo.py --tree              CI: every tracked file
-    scripts/check_public_repo.py --range BASE..HEAD  CI on a PR or push: paths and added lines
+    scripts/check_public_repo.py --range BASE..HEAD  CI on a PR or push: paths and added lines of every commit
     scripts/check_public_repo.py --history           every commit ever, for the one-off audit
     scripts/check_public_repo.py --selftest
 
 Exit codes, three states: 0 clean, 1 findings, 2 could not run and NOTHING was checked. A zero from
-exit 2 does not exist. Findings print the path, the rule and a line number, never the matched text.
+exit 2 does not exist. Findings print the commit if there is one, the path, the rule and a line number, never the
+matched text.
 """
 
 from __future__ import annotations
@@ -52,14 +53,17 @@ MARKERS = [("NEVER CHECKED", re.compile(r"NEVER CHECKED")),
            ("TODO-customer-facing", re.compile(r"TODO-customer-facing", re.I))]
 # The guard names the strings it hunts, so it cannot be held to them.
 EXEMPT = {"scripts/check_public_repo.py", "tests/test_check_public_repo.py"}
-TEXT_EXT = {".md", ".txt", ".py", ".toml", ".yml", ".yaml", ".json", ".sh", ".sql", ".cfg", ".ini", ".html", ".js", ".css"}
-MAX_BYTES = 2_000_000
 # How git writes every patch read below, whatever the user's config and attributes say. Other prefixes, colour, an
 # external diff program, a textconv filter, a moved file or a file taken for binary each left the parser with no
 # line to check, and no line reads as clean. Added lines start with ">", because after a "+" a line of text that
-# starts with "++ " looks like the header that names the next file.
-PATCH = ["-p", "-U0", "--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/", "--output-indicator-new=>",
-         "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--text"]
+# starts with "++ " looks like the header that names the next file. --raw names every file, an empty one too, and the
+# filter leaves out nothing but removed files.
+PATCH = ["--raw", "-p", "-U0", "--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/",
+         "--output-indicator-new=>", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-relative",
+         "--text", "--diff-filter=d"]
+# Commit by commit, oldest first: a line that a later commit removes is still in the public history. A merge is
+# compared with its first parent, which shows what was written while resolving it.
+LOG = ["log", "--reverse", "--diff-merges=first-parent", "--format=@@commit %h"]
 
 
 class CannotRun(RuntimeError):
@@ -68,8 +72,8 @@ class CannotRun(RuntimeError):
 
 def git(args: list[str], cwd: Path) -> str:
     """Git's output, whatever the user's config says: names are not escaped, and a log includes the first commit.
-    It is decoded so that every name still opens its file. Split it at newlines only, because splitlines() also cuts
-    at characters that a name can hold, such as U+2028."""
+    Bytes that are not UTF-8 are kept. Split it at newlines only, because splitlines() also cuts at characters that a
+    name can hold, such as U+2028."""
     try:
         r = subprocess.run(["git", "-c", "core.quotePath=false", "-c", "log.showRoot=true", *args], cwd=cwd,
                            capture_output=True)
@@ -81,7 +85,8 @@ def git(args: list[str], cwd: Path) -> str:
 
 
 def is_doc(path: str) -> bool:
-    return path.endswith(".md") and (path.startswith("docs/") or "/" not in path)
+    path = path.lower()
+    return path.startswith("docs/") or ("/" not in path and path.endswith(".md"))
 
 
 def judge_path(path: str) -> list[str]:
@@ -104,12 +109,15 @@ def judge_line(path: str, line: str) -> list[str]:
     return out
 
 
-def added_lines(patch: str):
-    """(commit, path, lineno, text) for every added line in a patch made with PATCH. Only a log names the commit."""
-    sha, path, lineno = "?", None, 0
+def added(patch: str):
+    """(commit, path, lineno, text) for everything a patch made with PATCH adds: each file, with line number 0, and
+    each line. Only a log names the commit."""
+    sha, path, lineno = "", None, 0
     for raw in patch.split("\n"):
         if raw.startswith("@@commit "):
-            sha = raw.split()[1]
+            sha = raw.removeprefix("@@commit ") + " "
+        elif raw.startswith(":"):
+            yield sha, raw.partition("\t")[2], 0, ""
         elif raw.startswith("+++ "):
             # Git ends a name that holds a space with one tab. A tab in the name itself is escaped.
             path = raw[6:].removesuffix("\t") if raw.startswith("+++ b/") else None
@@ -118,45 +126,18 @@ def added_lines(patch: str):
             lineno = int(m.group(1)) - 1 if m else 0
         elif raw.startswith(">") and path:
             lineno += 1
-            yield sha, path, lineno, raw[1:]
+            yield sha, path, lineno, raw[1:].replace("\0", "")  # UTF-16 puts a zero byte beside every plain letter
 
 
-def scan_diff(diff: str, names: list[str]) -> list[str]:
-    found = [f"{p}: {why}" for p in names for why in judge_path(p)]
-    found += [f"{p}:{n}: {why}" for _, p, n, t in added_lines(diff) for why in judge_line(p, t)]
-    return found
-
-
-def scan_tree(root: Path) -> list[str]:
-    found = []
-    for p in git(["ls-files"], root).split("\n"):
-        found += [f"{p}: {why}" for why in judge_path(p)]
-        f = root / p
-        if p in EXEMPT or f.suffix.lower() not in TEXT_EXT or not f.is_file() or f.stat().st_size > MAX_BYTES:
-            continue
-        for n, line in enumerate(f.read_text(errors="replace").splitlines(), 1):
-            found += [f"{p}:{n}: {why}" for why in judge_line(p, line)]
-    return found
-
-
-def scan_history(root: Path) -> list[str]:
-    seen, found = set(), []
-    names = git(["log", "--all", "--name-only", "--format=%h"], root)
-    sha = None
-    for ln in names.split("\n"):
-        if re.fullmatch(r"[0-9a-f]{7,}", ln):
-            sha = ln
-        elif ln.strip():
-            for why in judge_path(ln):
-                if (ln, why) not in seen:
-                    seen.add((ln, why))
-                    found.append(f"{sha} {ln}: {why}")
-    for sha, path, lineno, text in added_lines(git(["log", "--all", *PATCH, "--format=@@commit %h"], root)):
-        for why in judge_line(path, text):
-            if (path, why) not in seen:
-                seen.add((path, why))
-                found.append(f"{sha} {path}:{lineno}: {why}")
-    return found
+def scan(root: Path, *cmd: str) -> list[str]:
+    """Every finding in what this git diff or git log adds. The same line in the same place is one finding, however
+    many commits add it."""
+    found: dict[tuple[str, str, str], str] = {}
+    for sha, path, lineno, text in added(git([*cmd, *PATCH], root)):
+        where = f"{path}:{lineno}" if lineno else path
+        for why in judge_line(path, text) if lineno else judge_path(path):
+            found.setdefault((where, text, why), f"{sha}{where}: {why}")
+    return list(found.values())
 
 
 def run(mode: str, root: Path, arg: str | None = None) -> tuple[int, list[str]]:
@@ -164,17 +145,17 @@ def run(mode: str, root: Path, arg: str | None = None) -> tuple[int, list[str]]:
         if not (root / ".git").exists() and git(["rev-parse", "--git-dir"], root) == "":
             raise CannotRun("not a git repository")
         if mode == "--staged":
-            names = git(["diff", "--cached", "--name-only", "--diff-filter=ACMR"], root).split("\n")
-            found = scan_diff(git(["diff", "--cached", *PATCH, "--diff-filter=ACMR"], root), names)
+            found = scan(root, "diff", "--cached")
         elif mode == "--range":
-            if not arg:
+            if ".." not in (arg or ""):  # a single commit would mean all of its history, and not what comes after it
                 raise CannotRun("--range needs BASE..HEAD")
-            names = git(["diff", "--name-only", "--diff-filter=ACMR", arg], root).split("\n")
-            found = scan_diff(git(["diff", *PATCH, "--diff-filter=ACMR", arg], root), names)
+            found = scan(root, *LOG, arg)
         elif mode == "--tree":
-            found = scan_tree(root)
+            # Compared with an empty tree every tracked file is new, so none is skipped for its type or size, and a link
+            # is read as text.
+            found = scan(root, "diff", git(["hash-object", "-t", "tree", os.devnull], root).strip())
         elif mode == "--history":
-            found = scan_history(root)
+            found = scan(root, *LOG, "--all")
         else:
             raise CannotRun("unknown mode")
     except CannotRun as exc:
@@ -191,6 +172,10 @@ def _sh(cwd: Path, *a: str) -> None:
                         "GIT_COMMITTER_EMAIL": "t@t", "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null"})
 
 
+# What a case plants: text or bytes in a file, a Path that a link points to, or None to remove the file.
+Files = dict[str, str | bytes | Path | None]
+
+
 def selftest() -> int:
     # Git hands a hook variables that outrank the folder a git call runs in. A push from a linked worktree sets
     # an absolute GIT_DIR, so every init, add, commit and scan below used to act on the real repository. Dropped
@@ -201,32 +186,39 @@ def selftest() -> int:
     bad = []
     checks = [0]
 
-    def plant(root: Path, files: dict[str, str | None]) -> None:
-        for rel, text in files.items():
-            (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            if text is None:
-                (root / rel).unlink()
-            else:
-                (root / rel).write_text(text)
+    def plant(root: Path, files: Files) -> None:
+        for rel, what in files.items():
+            f = root / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.unlink(missing_ok=True)
+            if isinstance(what, Path):
+                f.symlink_to(what)
+            elif what is not None:
+                f.write_bytes(what if isinstance(what, bytes) else what.encode())
             _sh(root, "git", "add", "--", rel)
 
-    def case(name, files: dict[str, str | None], expect: int, mode="--staged", must: str | None = None,
-             config: str = "", base: dict[str, str | None] | None = None):
+    def case(name, files: Files, expect: int, mode="--staged", must: str | None = None, config: str = "",
+             base: Files | None = None, later: Files | None = None, merge=False, folder="."):
         checks[0] += 1
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             _sh(root, "git", "init", "-q")
             plant(root, base or {})
             _sh(root, "git", "commit", "-q", "--allow-empty", "-m", "base")
+            _sh(root, "git", "tag", "base")
             if config:
                 # The file is named, so a GIT_DIR left by a hook cannot send the setting to a real repository.
                 _sh(root, "git", "config", "--file", ".git/config", *config.split("="))
+            if merge:  # the files are then written while a merge waits for its commit, so neither parent holds them
+                for a in ("checkout -b side", "commit --allow-empty -m side", "checkout -", "merge --no-ff --no-commit side"):
+                    _sh(root, "git", *a.split())
             plant(root, files)
-            arg = None
-            if mode in ("--tree", "--history", "--range"):
+            if mode != "--staged":
                 _sh(root, "git", "commit", "-q", "--allow-empty", "-m", "x")
-                arg = "HEAD~1..HEAD" if mode == "--range" else None
-            code, found = run(mode, root, arg)
+            if later:
+                plant(root, later)
+                _sh(root, "git", "commit", "-q", "-m", "later")
+            code, found = run(mode, root / folder, "base..HEAD" if mode == "--range" else None)
             if code != expect or (must and not any(must in f for f in found)):
                 bad.append(f"{name}: exit {code} expected {expect}; {found[:2]}")
 
@@ -273,15 +265,40 @@ def selftest() -> int:
     case("name with U+2028 read", {"docs/a\u2028b.md": leak}, 1, "--tree", "docs/a\u2028b.md:2: internal marker")
     case("name with a backslash refused", {"docs/a\\b.md": "x\n"}, 1, must="rename the file")
     case("name with a control character refused", {"docs/a\tb.md": "x\n"}, 1, must="rename the file")
+    # Places a leak could stand without being read.
+    home, link = "docs/a.md:1: names a home", Path("/Users/someone/x")
+    for m in ("--staged", "--range", "--tree", "--history"):
+        case(f"UTF-16 text read, {m}", {"docs/a.md": leak.encode("utf-16")}, 1, m, marker)
+        case(f"marker in a .MD file caught, {m}", {"docs/A.MD": leak}, 1, m, "docs/A.MD:2: internal marker")
+        case(f"link to a home directory caught, {m}", {"docs/a.md": link}, 1, m, home)
+        case(f"file swapped for such a link caught, {m}", {"docs/a.md": link}, 1, m, home, base={"docs/a.md": "x\n"})
+    case("big-endian UTF-16 text read", {"docs/a.md": leak.encode("utf-16-be")}, 1, must=marker)
+    case("clean UTF-16 text spared", {"docs/a.md": "# Merchant onboarding\n".encode("utf-16")}, 0)
+    case("marker in README.MD caught", {"README.MD": leak}, 1, must="README.MD:2: internal marker")
+    case("marker in any type of file under docs caught", {"docs/a.txt": leak}, 1, must="docs/a.txt:2: internal marker")
+    case("link inside the repository spared", {"docs/a.md": Path("b.md")}, 0, "--tree")
+    case("text past 2 MB read, --tree", {"docs/a.md": ("x" * 999 + "\n") * 2001 + leak}, 1, "--tree", "docs/a.md:2003: internal marker")
+    case("every type of file read, --tree", {"infra/main.tf": leak}, 1, "--tree", "infra/main.tf:1: names a home")
+    case("whole tree read from a subfolder", {"docs/b.md": "x\n", "app/x.py": leak}, 1, "--tree", "app/x.py:1: names a home",
+         config="diff.relative=true", folder="docs")
+    case("the same leak in two files is two findings", {"docs/a.md": leak, "docs/b.md": leak}, 1, must="docs/b.md:2: internal marker")
+    case("text that a later commit removes caught", {"docs/a.md": leak}, 1, "--range", marker, later={"docs/a.md": None})
+    case("name that a later commit removes caught", {"docs/deck.md": "x\n"}, 1, "--range", "*deck*", later={"docs/deck.md": None})
+    for m in ("--range", "--history"):
+        case(f"text written while resolving a merge caught, {m}", {"docs/a.md": leak}, 1, m, marker, merge=True)
+        case(f"name made while resolving a merge caught, {m}", {"docs/deck.md": ""}, 1, m, "*deck*", merge=True)
+    for m in ("--staged", "--range"):
+        case(f"removing a forbidden file allowed, {m}", {"docs/deck.md": None}, 0, m, base={"docs/deck.md": leak})
     with tempfile.TemporaryDirectory() as d:
         checks[0] += 1
         code, _ = run("--tree", Path(d))
         if code != 2:
             bad.append(f"not a repo must exit 2, got {code}")
-    checks[0] += 1
-    code, _ = run("--range", Path.cwd(), None)
-    if code != 2:
-        bad.append("--range without an argument must exit 2")
+    for arg in (None, "HEAD"):
+        checks[0] += 1
+        code, _ = run("--range", Path.cwd(), arg)
+        if code != 2:
+            bad.append(f"--range with {arg} for BASE..HEAD must exit 2, got {code}")
     for b in bad:
         print("SELFTEST FAIL:", b)
     print(f"selftest: {'FAIL' if bad else 'ok'} ({checks[0] - len(bad)}/{checks[0]} cases)")

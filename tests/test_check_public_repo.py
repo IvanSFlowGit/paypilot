@@ -75,3 +75,33 @@ def test_a_real_scan_still_reads_the_index_a_hook_names(second_repo):
     with pytest.raises(subprocess.CalledProcessError) as refused:
         _git(second_repo, "commit", "-m", "partial", "kept.py")
     assert "kept.py:1: names a home directory" in refused.value.stdout + refused.value.stderr
+
+
+@pytest.fixture
+def leaky_branch(second_repo):
+    """A branch that is not checked out, with two commits that each put another home path on the same line. Gives the
+    repository, the commit that the branch starts from and those two commits."""
+    base = _git(second_repo, "rev-parse", "HEAD").strip()
+    _git(second_repo, "checkout", "-q", "-b", "leaky")
+    leaks = []
+    for name in ("one", "two"):
+        (second_repo / "kept.py").write_text(f"P = '/Users/{name}/x'\n")
+        _git(second_repo, "commit", "-q", "-a", "-m", name)
+        leaks.append(_git(second_repo, "rev-parse", "--short", "HEAD").strip())
+    _git(second_repo, "checkout", "-q", "--detach", base)
+    return second_repo, base, leaks
+
+
+def test_a_pull_request_check_names_each_commit_that_leaks(leaky_branch):
+    """CI checks a pull request at a merge commit that GitHub makes. Whoever has to clean the branch needs the commits
+    under it, each of them, because the one that GitHub made is not in their copy."""
+    repo, base, leaks = leaky_branch
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge", "leaky")
+    r = subprocess.run([sys.executable, str(GUARD), "--range", f"{base}..HEAD"], cwd=repo, capture_output=True, text=True)
+    assert r.stdout.splitlines()[:-1] == [f"  {commit} kept.py:1: names a home directory" for commit in leaks]
+
+
+def test_the_history_audit_reads_branches_that_are_not_checked_out(leaky_branch):
+    repo, _, leaks = leaky_branch
+    r = subprocess.run([sys.executable, str(GUARD), "--history"], cwd=repo, capture_output=True, text=True)
+    assert f"{leaks[0]} kept.py:1: names a home directory" in r.stdout
