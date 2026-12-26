@@ -10,14 +10,15 @@ Four rules, all refusing:
    *competitor*, BACKLOG*, *licence-draft*, *support-plan* or *no-ai-generated-deploys* does not belong here. Strategy, decks, audits and commercial
    drafts live in the private paypilot-internal repository.
 2. HOME PATH: a line that names a home directory (/Users/<name>, /home/<name>, C:\\Users\\<name>).
-3. INTERNAL MARKER, in documentation only (docs/**, root *.md): the strings "NEVER CHECKED",
+3. INTERNAL MARKER, in documentation (docs/**, root *.md) and in commit messages: the strings "NEVER CHECKED",
    "no customers", "TODO-customer-facing". Code comments may use the claims-register vocabulary.
 4. NAME: a file name that holds a double quote, a backslash or a control character. Git escapes such a name,
    so the guard cannot tell which file it is.
 
     scripts/check_public_repo.py --staged            pre-commit: staged paths and added lines
     scripts/check_public_repo.py --tree              CI: every tracked file
-    scripts/check_public_repo.py --range BASE..HEAD  CI on a PR or push: paths and added lines of every commit
+    scripts/check_public_repo.py --range BASE..HEAD  pre-push, and CI on a PR or push: paths, added lines and message
+                                                     of every commit
     scripts/check_public_repo.py --history           every commit ever, for the one-off audit
     scripts/check_public_repo.py --selftest
 
@@ -56,14 +57,16 @@ EXEMPT = {"scripts/check_public_repo.py", "tests/test_check_public_repo.py"}
 # How git writes every patch read below, whatever the user's config and attributes say. Other prefixes, colour, an
 # external diff program, a textconv filter, a moved file or a file taken for binary each left the parser with no
 # line to check, and no line reads as clean. Added lines start with ">", because after a "+" a line of text that
-# starts with "++ " looks like the header that names the next file. --raw names every file, an empty one too, and the
-# filter leaves out nothing but removed files.
+# starts with "++ " looks like the header that names the next file. --raw names every file, an empty one too. There is
+# no --diff-filter, because with one a log skips each commit that adds nothing, and the message of that commit too.
 PATCH = ["--raw", "-p", "-U0", "--inter-hunk-context=0", "--src-prefix=a/", "--dst-prefix=b/",
          "--output-indicator-new=>", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-relative",
-         "--text", "--diff-filter=d"]
+         "--text"]
 # Commit by commit, oldest first: a line that a later commit removes is still in the public history. A merge is
-# compared with its first parent, which shows what was written while resolving it.
-LOG = ["log", "--reverse", "--diff-merges=first-parent", "--format=@@commit %h"]
+# compared with its first parent, which shows what was written while resolving it. Each line of the message gets a space
+# in front, which no line of the patch has, so nothing written in a message can pass for a part of the patch.
+LOG = ["log", "--reverse", "--diff-merges=first-parent", "--encoding=UTF-8", "--format=@@commit %h%n%w(0,1,1)%B"]
+MESSAGE = "commit message"  # stands where a file has its path
 
 
 class CannotRun(RuntimeError):
@@ -72,11 +75,12 @@ class CannotRun(RuntimeError):
 
 def git(args: list[str], cwd: Path) -> str:
     """Git's output, whatever the user's config says: names are not escaped, and a log includes the first commit.
-    Bytes that are not UTF-8 are kept. Split it at newlines only, because splitlines() also cuts at characters that a
-    name can hold, such as U+2028."""
+    Each commit is read as a push sends it: a clean-up of the history can leave replace refs, which make git show the
+    clean commit in place of the old one. Bytes that are not UTF-8 are kept. Split the output at newlines only, because
+    splitlines() also cuts at characters that a name can hold, such as U+2028."""
     try:
-        r = subprocess.run(["git", "-c", "core.quotePath=false", "-c", "log.showRoot=true", *args], cwd=cwd,
-                           capture_output=True)
+        r = subprocess.run(["git", "--no-replace-objects", "-c", "core.quotePath=false", "-c", "log.showRoot=true",
+                            *args], cwd=cwd, capture_output=True)
     except OSError as exc:
         raise CannotRun(f"git: {exc}") from exc
     if r.returncode != 0:
@@ -86,7 +90,7 @@ def git(args: list[str], cwd: Path) -> str:
 
 def is_doc(path: str) -> bool:
     path = path.lower()
-    return path.startswith("docs/") or ("/" not in path and path.endswith(".md"))
+    return path == MESSAGE or path.startswith("docs/") or ("/" not in path and path.endswith(".md"))
 
 
 def judge_path(path: str) -> list[str]:
@@ -111,13 +115,18 @@ def judge_line(path: str, line: str) -> list[str]:
 
 def added(patch: str):
     """(commit, path, lineno, text) for everything a patch made with PATCH adds: each file, with line number 0, and
-    each line. Only a log names the commit."""
+    each line. Only a log names the commit, and it gives the lines of its message too."""
     sha, path, lineno = "", None, 0
     for raw in patch.split("\n"):
         if raw.startswith("@@commit "):
-            sha = raw.removeprefix("@@commit ") + " "
+            sha, lineno = raw.removeprefix("@@commit ") + " ", 0
+        elif raw.startswith(" "):
+            lineno += 1
+            yield sha, MESSAGE, lineno, sha + raw  # with the commit, so the same words in two messages are two findings
         elif raw.startswith(":"):
-            yield sha, raw.partition("\t")[2], 0, ""
+            status, _, name = raw.partition("\t")
+            if not status.endswith("D"):  # removing a file is always allowed
+                yield sha, name, 0, ""
         elif raw.startswith("+++ "):
             # Git ends a name that holds a space with one tab. A tab in the name itself is escaped.
             path = raw[6:].removesuffix("\t") if raw.startswith("+++ b/") else None
@@ -198,7 +207,7 @@ def selftest() -> int:
             _sh(root, "git", "add", "--", rel)
 
     def case(name, files: Files, expect: int, mode="--staged", must: str | None = None, config: str = "",
-             base: Files | None = None, later: Files | None = None, merge=False, folder="."):
+             base: Files | None = None, later: Files | None = None, merge=False, folder=".", message="x"):
         checks[0] += 1
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
@@ -214,7 +223,7 @@ def selftest() -> int:
                     _sh(root, "git", *a.split())
             plant(root, files)
             if mode != "--staged":
-                _sh(root, "git", "commit", "-q", "--allow-empty", "-m", "x")
+                _sh(root, "git", "commit", "-q", "--allow-empty", "-m", message)
             if later:
                 plant(root, later)
                 _sh(root, "git", "commit", "-q", "-m", "later")
@@ -289,6 +298,14 @@ def selftest() -> int:
         case(f"name made while resolving a merge caught, {m}", {"docs/deck.md": ""}, 1, m, "*deck*", merge=True)
     for m in ("--staged", "--range"):
         case(f"removing a forbidden file allowed, {m}", {"docs/deck.md": None}, 0, m, base={"docs/deck.md": leak})
+    for m in ("--range", "--history"):
+        case(f"home path in a commit message caught, {m}", {}, 1, m, "commit message:3: names a home", message="x\n\n" + leak)
+        case(f"marker in a commit message caught, {m}", {}, 1, m, "commit message:4: internal marker", message="x\n\n" + leak)
+        case(f"message of a merge read, {m}", {}, 1, m, "commit message:1: names a home", message=leak, merge=True)
+    case("ordinary commit message spared", {"docs/a.md": "x\n"}, 0, "--range", message="Merchant onboarding: first draft")
+    case("message line that looks like a patch read", {}, 1, "--range", "commit message:1: names a home", message=":" + leak)
+    case("i18n.logOutputEncoding hides nothing", {}, 1, "--range", "commit message:1: names a home",
+         "i18n.logOutputEncoding=UTF-16", message=leak)
     with tempfile.TemporaryDirectory() as d:
         checks[0] += 1
         code, _ = run("--tree", Path(d))

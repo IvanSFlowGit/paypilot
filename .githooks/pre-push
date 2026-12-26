@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Refuse a push that CI's lint job would fail. Mirrors .github/workflows: ruff, style, pytest.
+# Refuse a push that would make a secret or internal material public, or that CI's lint job would fail.
+# Mirrors .github/workflows: the public-repo guard, gitleaks, ruff, style, pytest.
 # Added 2026-10-01 after two pushes in one day went out with a check that had refused.
 # Exit 2 is not special here: git aborts the push on ANY non-zero exit from pre-push.
 #
@@ -14,8 +15,35 @@ set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 PY=.venv/bin/python
 [ -x "$PY" ] || { echo "pre-push: .venv missing, cannot verify; refusing" >&2; exit 1; }
+command -v gitleaks >/dev/null 2>&1 || { echo "pre-push: gitleaks not installed (brew install gitleaks); refusing" >&2; exit 1; }
 TMP="${TMPDIR:-/tmp}"
 [ -w "$TMP" ] || { echo "pre-push: $TMP not writable, cannot verify; refusing" >&2; exit 1; }
+
+# The leak checks come first and stop the push, because what is public cannot be taken back. They read every commit that
+# the branch on the remote does not have yet. Git writes a line for each branch: local name, new commit, remote name,
+# old commit. The lines move to descriptor 3, where no command below can swallow one.
+exec 3<&0 </dev/null
+export GIT_NO_REPLACE_OBJECTS=1  # read each commit as the push sends it, not the one that a replace ref shows instead
+while read -r _ new _ old <&3; do
+  [[ "$new" == *[!0]* ]] || continue  # only zeros: the branch is being deleted
+  # Only zeros: the branch is new, so it is compared with main. The remote is asked for that, because the main that this
+  # copy remembers can be older than a clean-up of the public history.
+  [[ "$old" == *[!0]* ]] || old=$(git ls-remote "$2" refs/heads/main | cut -f1)
+  git cat-file -e "$old" 2>/dev/null || {
+    echo "pre-push: cannot tell which commits are new, because the remote has some that this copy lacks, or has no main." \
+         "Run git fetch and push again" >&2; exit 1; }
+  # gitleaks says "no leaks found" when git shows it nothing. So its options win over the user's git settings, and the
+  # guard goes first, because that one refuses when git cannot read these commits. gitleaks leaves out commit messages,
+  # so it gets those in a run of their own.
+  "$PY" scripts/check_public_repo.py --range "$old..$new" >&2 &&
+    gitleaks git --no-banner --redact --verbose -c .gitleaks.toml \
+      --log-opts="--text --no-color --no-textconv --diff-merges=first-parent $old..$new" >&2 &&
+    git log --encoding=UTF-8 --format=%B "$old..$new" |
+      gitleaks stdin --no-banner --redact --verbose -c .gitleaks.toml >&2 || {
+    echo "pre-push: refused, nothing was sent. If a commit is named above, change that one: a later commit that removes" \
+         "the text leaves it in the public history (REPO_RULES.md)" >&2; exit 1; }
+done
+
 fail=0
 "$PY" -m ruff check . >"$TMP/pp_ruff.$$" 2>&1 || { echo "pre-push: ruff failed" >&2; tail -5 "$TMP/pp_ruff.$$" >&2; fail=1; }
 "$PY" scripts/lint_style.py >"$TMP/pp_style.$$" 2>&1 || { echo "pre-push: style failed" >&2; tail -5 "$TMP/pp_style.$$" >&2; fail=1; }
