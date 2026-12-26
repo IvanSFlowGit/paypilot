@@ -186,6 +186,12 @@ def _sh(cwd: Path, *a: str) -> None:
 
 
 def selftest() -> int:
+    # Git hands a hook variables that outrank the folder a git call runs in. A push from a linked worktree sets
+    # an absolute GIT_DIR, so every init, add, commit and scan below used to act on the real repository. Dropped
+    # for this whole process, which covers _sh and run() alike. The real scans keep them on purpose: a partial
+    # commit is staged in the index that GIT_INDEX_FILE names.
+    for name in git(["rev-parse", "--local-env-vars"], Path.cwd()).split():
+        os.environ.pop(name, None)
     bad = []
     checks = [0]
 
