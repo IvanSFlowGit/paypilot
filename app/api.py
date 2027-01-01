@@ -243,6 +243,15 @@ def _restore_inference_cost() -> None:
 
 @app.on_event("startup")
 @_startup_safe
+def _start_wholesale_lead_purge() -> None:
+    """Enforce the 90-day limit on undelivered /wholesale requests that the privacy notice states."""
+    from app import wholesale_lead
+
+    wholesale_lead.start_purge_loop()
+
+
+@app.on_event("startup")
+@_startup_safe
 def _warn_open_auth() -> None:
     """Warn when the endpoint-auth secrets are unset, so demo mode is loud.
 
@@ -728,7 +737,7 @@ _CANONICAL_ORIGIN = "https://failedpaymenthelper.com"
 #: decision API stay answering on the old host, because links already sent to
 #: customers and processors point there and a redirect would break a POST.
 _LEGACY_REDIRECT_PATHS = frozenset(
-    {"/", "/pricing", "/terms", "/loadtest", "/ach-returns", "/refusals-sample", "/card-agent",
+    {"/", "/pricing", "/terms", "/privacy", "/loadtest", "/ach-returns", "/refusals-sample", "/card-agent",
      "/llms.txt", "/llms-full.txt", "/sitemap.xml", "/robots.txt"}
 )
 
@@ -1079,6 +1088,12 @@ def loadtest() -> FileResponse:
     return FileResponse(_STATIC_DIR / "loadtest.html")
 
 
+@app.get("/privacy", include_in_schema=False)
+def privacy() -> FileResponse:
+    """Privacy notice."""
+    return FileResponse(_STATIC_DIR / "privacy.html")
+
+
 @app.get("/terms", include_in_schema=False)
 def terms() -> FileResponse:
     """Terms & Conditions for the demo and paid engagements."""
@@ -1093,8 +1108,100 @@ def demo_short_address() -> RedirectResponse:
 
 @app.get("/wholesale", include_in_schema=False)
 def wholesale() -> FileResponse:
-    """The wholesale operator offer. Reached by link only: noindex, not in the sitemap."""
-    return FileResponse(_STATIC_DIR / "wholesale.html")
+    """The wholesale operator offer. Reached by link only: noindex, not in the sitemap.
+
+    This page, and only this page, may submit its own request form, so its policy says
+    ``form-action 'self'``. Every other page keeps ``form-action 'none'``.
+    """
+    return FileResponse(
+        _STATIC_DIR / "wholesale.html",
+        headers={"Content-Security-Policy": _current_csp().replace("form-action 'none'", "form-action 'self'")},
+    )
+
+
+#: Requests per client prefix per hour on the wholesale form, and in total per day. In-process
+#: counters are enough: the service runs one machine (see fly.toml).
+_LEAD_PER_CLIENT_HOUR = 5
+_LEAD_PER_DAY = 100
+_lead_hits: dict[str, deque] = {}
+_lead_all: deque = deque()
+_lead_lock = threading.Lock()
+
+
+def _lead_rate_limited(client: str) -> bool:
+    now = time.monotonic()
+    with _lead_lock:
+        while _lead_all and now - _lead_all[0] > 86400:
+            _lead_all.popleft()
+        hits = _lead_hits.setdefault(client, deque())
+        while hits and now - hits[0] > 3600:
+            hits.popleft()
+        if len(hits) >= _LEAD_PER_CLIENT_HOUR or len(_lead_all) >= _LEAD_PER_DAY:
+            return True
+        hits.append(now)
+        _lead_all.append(now)
+        if len(_lead_hits) > 5000:
+            for k in [k for k, v in _lead_hits.items() if not v]:
+                del _lead_hits[k]
+        return False
+
+
+def _lead_page(message: str, status: int) -> HTMLResponse:
+    from html import escape
+
+    return HTMLResponse(
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<meta name=\"robots\" content=\"noindex\"><title>Failed Payment Helper</title></head>"
+        "<body style=\"font-family:system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem;line-height:1.5\">"
+        f"<h1>{escape(message)}</h1><p><a href=\"/wholesale#request\">Back to the request form</a></p></body></html>",
+        status_code=status,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/wholesale/lead", include_in_schema=False)
+async def wholesale_lead(request: Request):
+    """Take one request for the free ageing report and email it to the operator. See app/wholesale_lead.py."""
+    from app import wholesale_lead as wl
+
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/").split("://", 1)[-1] != request.headers.get("host", ""):
+        return _lead_page("That request did not come from this site.", 403)
+    if _lead_rate_limited(_client_prefix(request)):
+        return _lead_page("Too many requests from your network. Please try again later.", 429)
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > wl.MAX_BODY_BYTES:
+            return _lead_page("That request was too large.", 413)
+    try:
+        form = wl.parse_form(body)
+        if wl.honeypot_tripped(form):
+            return RedirectResponse("/wholesale/thanks", status_code=303)
+        lead = wl.validate(form)
+    except wl.LeadRefused as exc:
+        return _lead_page(str(exc), 400)
+    try:
+        wl.submit(lead)
+    except OSError:
+        return _lead_page("Sorry, your request did not go through. Please email ivan@streamflow.solutions.", 503)
+    return RedirectResponse("/wholesale/thanks", status_code=303)
+
+
+@app.get("/wholesale/thanks", include_in_schema=False)
+def wholesale_thanks() -> FileResponse:
+    """What the visitor sees after the form. noindex; carries the CSV template."""
+    return FileResponse(_STATIC_DIR / "wholesale-thanks.html", headers={"Cache-Control": "no-store"})
+
+
+@app.get("/wholesale/markup", include_in_schema=False)
+def wholesale_markup() -> FileResponse:
+    """Invoice mark-up tool. The file is read in the visitor's browser and never sent here.
+
+    noindex by its own meta tag, and its page policy (connect-src 'none', form-action 'none') is
+    tighter than the site default, so the page cannot send the file anywhere even if its script did.
+    """
+    return FileResponse(_STATIC_DIR / "markup" / "index.html")
 
 
 @app.get("/billing/update", include_in_schema=False)

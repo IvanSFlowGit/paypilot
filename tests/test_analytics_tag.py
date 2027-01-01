@@ -37,6 +37,7 @@ def test_any_other_host_is_ignored(host):
 
 def _site(tmp_path):
     for n in add_tracker.PAGES:
+        (tmp_path / n).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / n).write_text("<html><head><title>t</title></head><body></body></html>", encoding="utf-8")
     return tmp_path
 

@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
-PAGES = ("index.html", "ach-returns.html", "billing-update.html", "card-agent.html")
+PAGES = ("index.html", "ach-returns.html", "billing-update.html", "card-agent.html", "wholesale.html", "pricing.html", "wholesale-ar-demo/index.html")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 HOST = re.compile(r"^[a-z0-9-]+\.failedpaymenthelper\.com$")
 MARK = "data-website-id="

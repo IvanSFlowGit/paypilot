@@ -1079,7 +1079,7 @@ on and an app password.
 
 ## Environment: the secrets, and the ones that change behaviour
 
-`app/` reads **74** environment variables. That number comes from
+`app/` reads **77** environment variables. That number comes from
 [`scripts/env_surface.py`](scripts/env_surface.py) rather than from a grep, and
 the difference matters: a grep for `getenv("NAME")` finds 32 and misses the
 ones read through a module constant or a parameter default. The one it missed
@@ -1094,7 +1094,7 @@ it says so rather than implying completeness: `PAYPILOT_BUSINESS_NAME`,
 `PAYPILOT_FROM_EMAIL`, `PAYPILOT_UPDATE_URL`, `PAYPILOT_PORTAL_RETURN_URL`,
 `PAYPILOT_SEND_BACKOFF_SECONDS`, `PAYPILOT_HIGH_VALUE_ANNUAL`,
 `PAYPILOT_MODEL_PRICES`, the `LANGFUSE_HOST` and `LANGFUSE_BASE_URL` endpoints,
-`PAYPILOT_COMMIT` which the build sets, `PAYPILOT_BANK_FAILURE_STATE` which is
+`FPH_LEAD_TO`, `FPH_LEAD_FROM` and `FPH_LEADS_SPOOL` for the /wholesale request form, `PAYPILOT_COMMIT` which the build sets, `PAYPILOT_BANK_FAILURE_STATE` which is
 a test hook, and `PYTEST_CURRENT_TEST` which is pytest's own. Run the script for
 the full list.
 
