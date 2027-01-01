@@ -1085,6 +1085,12 @@ def terms() -> FileResponse:
     return FileResponse(_STATIC_DIR / "terms.html")
 
 
+@app.get("/demo", include_in_schema=False)
+def demo_short_address() -> RedirectResponse:
+    """The address said out loud in a video, where nobody can tap a link: short enough to type."""
+    return RedirectResponse("/wholesale-ar-demo/", status_code=302)
+
+
 @app.get("/wholesale", include_in_schema=False)
 def wholesale() -> FileResponse:
     """The wholesale operator offer. Reached by link only: noindex, not in the sitemap."""

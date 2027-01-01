@@ -15,6 +15,7 @@ It is a project by Ivan Skachek with no paying clients yet, written in Python an
 - Three follow-up steps per invoice: a reminder 3 days before the due date, a notice on the due date, and a final note 14 days after. Nothing else is scheduled.
 - A dispute, a reply, money in flight or a payment stops every step for that invoice and hands it to a person.
 - Every follow-up is plain text and is approved by a person before it can be sent.
+- Price: the first mark-up of one month's aged list is free, then £99 a month for the weekly ageing update and follow-up drafts, with no recovery fee. Details: https://failedpaymenthelper.com/pricing
 - Market context: Grand View Research estimates the global accounts receivable automation market at USD 4.79 billion in 2025, projected to reach USD 12.86 billion by 2033 (13.2% CAGR from 2026). This covers accounts receivable automation as a whole, not Shopify wholesale specifically. Source: https://www.giiresearch.com/report/grvi2017813-accounts-receivable-automation-market-size-share.html (report listing, read 2026-12-11).
 
 ## Also in the codebase: the failed card payment agent

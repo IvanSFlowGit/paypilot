@@ -46,8 +46,11 @@
   ],
   "screenshot": "https://failedpaymenthelper.com/static/og.png",
   "datePublished": "2026-06-30",
-  "dateModified": "2026-12-02",
-  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "dateModified": "2027-01-01",
+  "offers": [
+    { "@type": "Offer", "name": "First mark-up of one month's aged list", "price": "0", "priceCurrency": "GBP" },
+    { "@type": "Offer", "name": "Weekly ageing update and follow-up drafts, per month", "price": "99", "priceCurrency": "GBP" }
+  ],
   "author": { "@type": "Person", "name": "Ivan Skachek", "url": "https://www.linkedin.com/in/ivansflow/" },
   "sameAs": ["https://github.com/IvanSFlowGit/paypilot"]
 }
@@ -324,13 +327,13 @@
   .how-grid .card p { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
   .how-grid .card .ic { font-size: 22px; }
 
-  .offer { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--brand); padding: 20px 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; align-items: start; }
+  .offer { background: var(--panel-2); border: 1px solid var(--line); border-top: 3px solid var(--brand); padding: 20px 24px; }
   .offer h2 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; }
-  .offer p { font-size: 17px; margin: 0; color: var(--ink); text-wrap: pretty; }
+  .offer p { font-size: 17px; margin: 0; max-width: 760px; color: var(--ink); text-wrap: pretty; }
   .offer .btn { display: inline-block; margin-top: 14px; }
   .parent-link { margin: 18px 0 8px; font-size: 17px; }
   .parent-link a { font-weight: 600; }
-  @media (max-width: 780px) { .offer { grid-template-columns: 1fr; padding: 18px; } }
+  @media (max-width: 780px) { .offer { padding: 18px; } }
   @media (max-width: 480px) {
     .wrap header.top { padding: 12px 0; }
     .wrap .top nav { gap: 3px 14px; }
@@ -373,7 +376,7 @@
       <a href="/docs">API docs</a>
       <a href="/pricing">Pricing</a>
       <a href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-hire" href="/wholesale">Free ageing report</a>
+      <a class="nav-hire" href="/wholesale">Free first mark-up</a>
     </nav>
   </header>
 
@@ -396,13 +399,9 @@
 
   <section class="offer" id="offer" aria-label="What we offer">
     <div>
-      <h2>Free ageing report.</h2>
-      <p>See which wholesale invoices are ageing before they turn into bad debt.</p>
-      <a class="btn primary" href="/wholesale">Get my free ageing report</a>
-    </div>
-    <div>
-      <h2>Start with a €199 pilot.</h2>
-      <p>For 30 days you get a weekly ageing update and follow-up drafts. Nothing goes out until you approve it.</p>
+      <h2>Free first mark-up.</h2>
+      <p>Send one month of aged list and payments as a CSV. You get it back marked up: which invoices to chase, which to check first and which to leave alone, with the reason. Nothing goes out until you approve it. After that it is £99 a month for the weekly ageing update and follow-up drafts.</p>
+      <a class="btn primary" href="/wholesale">Get my free mark-up</a>
     </div>
   </section>
 
@@ -543,9 +542,9 @@
 
   <section class="how" id="hire">
     <h2>Start with one CSV</h2>
-    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet. The way in is one CSV from one merchant, with you approving every follow-up. It is a working product, offered for a platform fee plus a fee per recovered payment. The €199 pilot is flat, with no recovery fee.</p>
+    <p class="sub" style="max-width:640px">Failed Payment Helper has no paying clients yet. The way in is one CSV from one merchant, with you approving every follow-up. The first mark-up of one month's aged list is free, and it is £99 a month after that, with no recovery fee.</p>
     <div class="cta-row">
-      <a class="btn primary" href="/wholesale">Get my free ageing report</a>
+      <a class="btn primary" href="/wholesale">Get my free mark-up</a>
       <a class="btn" href="/pricing">See pricing</a>
       <a class="btn" href="https://github.com/IvanSFlowGit/paypilot" target="_blank" rel="noopener">View the source</a>
     </div>

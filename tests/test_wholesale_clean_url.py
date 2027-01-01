@@ -12,7 +12,7 @@ def test_wholesale_is_served_without_html_and_is_noindex():
     r = c.get("/wholesale")
     assert r.status_code == 200
     assert 'name="robots" content="noindex"' in r.text
-    assert "199" in r.text
+    assert "\u00a399 a month" in r.text and "199" not in r.text
 
 
 def test_wholesale_is_not_advertised_in_the_sitemap_or_llms_files():

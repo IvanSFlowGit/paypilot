@@ -4,34 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self' https://stats.failedpaymenthelper.com; img-src data:; connect-src https://stats.failedpaymenthelper.com; form-action 'none'; base-uri 'none'">
 <title>Wholesale AR Demo | Failed Payment Helper</title>
+<meta name="description" content="Ten made-up Net 30 invoices with $26,540 still owed. See which to chase today, which to check first and which to leave alone, and why.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Failed Payment Helper">
+<meta property="og:title" content="Ten wholesale invoices. Which would you chase today?">
+<meta property="og:description" content="Made-up invoices, $26,540 still owed. See which to chase, which to check first and which to leave alone, and why.">
+<meta property="og:url" content="https://failedpaymenthelper.com/wholesale-ar-demo/">
+<meta property="og:image" content="https://failedpaymenthelper.com/wholesale-ar-demo/share.png">
+<meta property="og:image:alt" content="Three made-up overdue invoices for $7,200, $5,600 and $4,800, and the question: which would you chase today?">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script defer src="https://stats.failedpaymenthelper.com/script.js" data-website-id="55e8913a-487b-4ac2-84c3-01868af486cc"></script>
 </head>
 <body>
 <header class="top">
   <div class="inner">
-    <a class="logo" href="/"><span class="mark">F</span><span>Failed Payment Helper<small>Wholesale invoice demo</small></span></a>
-    <nav><a href="/">Home</a><a href="/pricing">Pricing</a><a href="/terms">Terms</a></nav>
+    <a class="logo" href="/"><span class="mark">F</span><span>Failed Payment Helper<small>For overdue wholesale invoices</small></span></a>
+    <nav><a class="far" href="/">Home</a><a class="far" href="/pricing">Pricing</a><a class="btn" href="#ask">Ask Ivan</a></nav>
   </div>
 </header>
-<div class="banner">Demo data • As of Dec 14, 2026</div>
+<div class="banner">Demo with made-up invoices</div>
 <main>
   <h1>Which wholesale invoices should you chase?</h1>
-  <p class="sub">Interactive demo · 10 fictional Net 30 invoices · No emails are sent.</p>
-  <p class="sub" id="summary"></p>
-  <div class="wrap">
-    <table>
-      <thead><tr><th>Invoice</th><th>Buyer</th><th class="num">Amount</th><th>Due</th><th>Payment evidence</th><th>Dispute / deduction</th><th>Recommendation</th><th>Why</th><th></th></tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
+  <p class="lead" id="lead"></p>
+  <section class="answer" id="answer" aria-live="polite" hidden></section>
+  <ul class="totals" id="totals"></ul>
+  <div id="groups"></div>
+  <noscript><p>This demo sorts the invoices in your browser, so it needs JavaScript switched on.</p></noscript>
+  <section class="ask" id="ask">
+    <h2>Got a list like this?</h2>
+    <p>I'm Ivan and I'm building this. Send me one month of your aged list and payments as a CSV. You get it back marked up: which invoices to chase, which to check first and which to leave alone, with the reason. The first mark-up is free. After that it is £99 a month for the weekly ageing update and follow-up drafts, with no recovery fee.</p>
+    <p class="contact"><a class="btn" href="mailto:ivan@streamflow.solutions?subject=Free%20first%20mark-up&amp;body=Hi%20Ivan%2C%0A%0AI%20saw%20the%20demo%20and%20I%E2%80%99d%20like%20the%20free%20first%20mark-up%20for%20our%20own%20invoices.%20We%20sell%20on%20%5BNet%2030%20/%20Net%2060%20/%20both%5D.%0A%0AThanks%2C%0A">Email me</a> <span>ivan@streamflow.solutions</span></p>
+    <p>See <a href="/wholesale">what to send</a>. It needs no login to your store, bank or accounts. Please use account codes instead of customer names.</p>
+    <p>It's an early version, so tell me too if you'd have called one of these invoices differently.</p>
+  </section>
 </main>
 <footer>
   <span>Fictional invoices and buyers. No emails are sent.</span>
-  <span><a href="/">Failed Payment Helper</a> &middot; <a href="/terms">Terms</a></span>
+  <span><a href="/">Failed Payment Helper</a> &middot; <a href="/pricing">Pricing</a> &middot; <a href="/terms">Terms</a></span>
 </footer>
 
 <dialog id="panel" aria-labelledby="panel-title">
