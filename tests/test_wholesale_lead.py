@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import api, mailer, wholesale_lead as wl
+from app import api, mailer
+from app import wholesale_lead as wl
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 GOOD = "email=buyer.name%40example.com&store=Example+Mill&open_invoices=25"

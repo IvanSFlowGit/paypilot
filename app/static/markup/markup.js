@@ -1,12 +1,9 @@
-/* Invoice mark-up rules. Runs in the browser only: no network call, no storage, no model.
-   The same file is loaded by Node for tests (module.exports at the bottom). */
 (function (root) {
   "use strict";
 
   var MAX_CHARS = 5000000;
   var MAX_ROWS = 100000;
 
-  // ---------- CSV ----------
   function sniffDelimiter(text) {
     var head = text.split(/\r\n|\n|\r/, 1)[0] || "";
     var best = ",", bestN = -1;
@@ -47,7 +44,6 @@
     return { delimiter: d, rows: rows };
   }
 
-  // ---------- columns ----------
   var ALIASES = {
     invoice: ["invoiceid", "invoiceno", "invoicenumber", "invoicenum", "invoice", "invno", "invnumber", "inv", "documentnumber", "docnumber", "docno", "reference", "ref", "txnno", "number", "id"],
     customer: ["accountcode", "accountname", "account", "customername", "customer", "customerid", "buyer", "client", "stockist", "retailer", "company", "billto", "name"],
@@ -78,7 +74,6 @@
     return map;
   }
 
-  // ---------- dates ----------
   var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
 
   function iso(y, m, d) {
@@ -90,7 +85,6 @@
   function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
   function fullYear(y) { return y < 100 ? (y < 70 ? 2000 + y : 1900 + y) : y; }
 
-  // order: "DMY" or "MDY" applies to numeric dates like 01/02/2026 only.
   function parseDate(raw, order) {
     if (raw === null || raw === undefined) return null;
     var s = String(raw).trim();
@@ -109,7 +103,7 @@
       var a = +m[1], b = +m[2], y = fullYear(+m[3]);
       return order === "MDY" ? iso(y, a, b) : iso(y, b, a);
     }
-    if (/^\d{5}$/.test(s)) {            // spreadsheet serial day number
+    if (/^\d{5}$/.test(s)) {
       var n = +s;
       if (n < 32000 || n > 60000) return null;
       var t = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
@@ -118,7 +112,6 @@
     return null;
   }
 
-  // Looks only at numeric day/month dates. DMY when a first part exceeds 12, MDY when a second part does.
   function detectOrder(values) {
     var dmy = false, mdy = false;
     values.forEach(function (v) {
@@ -138,11 +131,9 @@
     return Math.round((Date.UTC(+b[0], +b[1] - 1, +b[2]) - Date.UTC(+a[0], +a[1] - 1, +a[2])) / 86400000);
   }
 
-  // ---------- amounts ----------
   var SYMBOLS = { "£": "GBP", "€": "EUR", "$": "USD" };
   var CODES = /\b(GBP|EUR|USD|CAD|AUD|NZD|CHF|SEK|NOK|DKK|PLN|CZK|HUF|RON|BGN|ISK|JPY|CNY|HKD|SGD|INR|ZAR|AED|MXN|BRL|TRY)\b/i;
 
-  // Returns {minor, currency} or null. minor is an integer in hundredths, never a float.
   function parseAmount(raw) {
     if (raw === null || raw === undefined) return null;
     var s = String(raw).replace(/[\u00A0\u2009\u202F]/g, " ").trim();
@@ -181,7 +172,6 @@
     return (neg ? "-" : "") + String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + f;
   }
 
-  // ---------- rules ----------
   var CLOSED = /^(paid|settled|closed|void|voided|cancel+ed|written.?off|credited|complete|completed|refunded)$/i;
   var PARTIAL = /^(part|partial|partially.?paid|part.?paid)$/i;
   var NO = /^(|no|n|false|0|none|nil|-|n\/a|na)$/i;
@@ -191,8 +181,6 @@
 
   function cellAt(row, idx) { return idx >= 0 && idx < row.length ? row[idx] : ""; }
 
-  // rows: data rows (no header). map: field -> column index or -1.
-  // opts: asOf "YYYY-MM-DD" (required), order "DMY"|"MDY"|"AUTO", graceDays (default 0)
   function analyse(header, rows, map, opts) {
     if (!opts || !/^\d{4}-\d{2}-\d{2}$/.test(opts.asOf || "")) throw new Error("asOf date is required");
     var grace = Math.max(0, Math.floor(opts.graceDays || 0));
@@ -274,9 +262,6 @@
     return { results: out, summary: summary, order: order, detectedOrder: detected, warnings: warnings };
   }
 
-  // ---------- output ----------
-  // A cell that starts with = + - @ or a control character can run as a formula when the file is
-  // opened in a spreadsheet. Numbers and dates are left alone; anything else gets a leading quote.
   function safeCell(v) {
     var s = v === null || v === undefined ? "" : String(v);
     if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?\d[\d,.\s]*$/.test(s) && !/^\(\d[\d,.\s]*\)$/.test(s)) s = "'" + s;
